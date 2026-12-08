@@ -1,4 +1,4 @@
-# KhanLedger
+﻿# KhanLedger
 
 KhanLedger is a Laravel-based Accounting, ERP, and Inventory Management system designed for small shops and growing businesses. It brings sales, invoicing, inventory, returns, vouchers, ledgers, and audit exports into one clean, fast dashboard.
 
@@ -58,7 +58,7 @@ php artisan serve
 
 ## Default Admin (local seed)
 
-- Email: `admin@einvoice.local`
+- Email: `admin@khanledger.com`
 - Password: `admin123`
 
 ## Useful Commands
@@ -78,3 +78,4 @@ php artisan route:list
 ## Status
 
 KhanLedger is an active MVP with working sales/inventory/accounting foundations. Advanced ERP controls (full permission matrix, accounting reports, purchase/GRN, valuation/COGS, backups/hardening) are planned next.
+

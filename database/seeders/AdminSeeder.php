@@ -11,7 +11,7 @@ class AdminSeeder extends Seeder
     public function run(): void
     {
         User::updateOrCreate(
-            ['email' => 'admin@einvoice.local'],
+            ['email' => 'admin@khanledger.com'],
             [
                 'name' => 'Super Admin',
                 'role' => 'super_admin',
