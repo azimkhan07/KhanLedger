@@ -1,0 +1,85 @@
+@extends('layouts.app')
+
+@section('title', __('ui.profile').' - KhanLedger')
+
+@section('content')
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col">
+                <h3 class="page-title">{{ __('ui.profile') }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-body">
+                    @if ($errors->any())
+                        <div class="alert alert-danger">
+                            <ul class="mb-0">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <form method="POST" action="{{ route('profile.update') }}">
+                        @csrf
+                        @method('PUT')
+
+                        <h6>Account Details</h6>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>{{ __('ui.name') }}</label>
+                                    <input type="text" name="name" class="form-control"
+                                        value="{{ old('name', $user->name) }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>{{ __('ui.email') }}</label>
+                                    <input type="email" name="email" class="form-control"
+                                        value="{{ old('email', $user->email) }}" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h6 class="mt-3">{{ __('ui.change_password') }}</h6>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>{{ __('ui.current_password') }}</label>
+                                    <input type="password" name="current_password" class="form-control"
+                                        autocomplete="current-password">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>{{ __('ui.new_password') }}</label>
+                                    <input type="password" name="password" class="form-control"
+                                        autocomplete="new-password">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>{{ __('ui.confirm_password') }}</label>
+                                    <input type="password" name="password_confirmation" class="form-control"
+                                        autocomplete="new-password">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <i data-feather="save"></i> {{ __('ui.save') }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection

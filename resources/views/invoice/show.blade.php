@@ -1,0 +1,207 @@
+@extends('layouts.app')
+
+@section('title', 'Invoice Details - KhanLedger')
+
+@push('styles')
+    <style>
+        label {
+            font-weight: 200 !important;
+        }
+
+        .table thead tr th,
+        .table tbody tr td {
+            border: 1px solid #77777750;
+        }
+    </style>
+@endpush
+
+@section('content')
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col">
+                <h3 class="page-title">Invoice Details</h3>
+            </div>
+            <div class="col-auto">
+                <a href="{{ route('invoice.index') }}" class="btn btn-outline-secondary me-1">
+                    <i class="fa fa-angle-double-left"></i>
+                </a>
+                <a href="{{ route('invoice.create') }}" class="btn btn-primary me-1">
+                    <i class="fas fa-plus"></i>
+                </a>
+                @if ($voucher)
+                    <a href="{{ route('accounting.vouchers.show', $voucher->id) }}" class="btn btn-outline-success me-1"
+                        title="Accounting Voucher">
+                        <i class="fas fa-filKhanLedger-dollar"></i> Voucher
+                    </a>
+                @endif
+                <a href="{{ route('invoice.print.a4', $invoice->invoice_id) }}" target="_blank"
+                    class="btn btn-outline-primary me-1" title="Print A4">
+                    <i class="fas fa-print"></i> A4
+                </a>
+                <a href="{{ route('invoice.print.thermal', $invoice->invoice_id) }}" target="_blank"
+                    class="btn btn-outline-secondary" title="Print 80mm thermal">
+                    <i class="fas fa-receipt"></i> 80mm
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-12">
+                            <h6 class="text-primary">Invoice Details</h6>
+                            <hr>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Invoice Number </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->invoice_number }}" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Invoice Date </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->invoice_date }}" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Due Date </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->due_date }}" readonly />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row" style="margin-top: -10px;">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>SOC Number </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->soc_no }}" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Customer Name </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->customer_name }}" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Customer Number </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->customer_number }}" readonly />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row" style="margin-top: -10px;">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Payment Term </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->payment_term }}" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>VAT Number </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->vat_number }}" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Tax Registration Number </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->tax_reg_number }}" readonly />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row" style="margin-top: -10px;">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Bank Name </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->bank_name }}" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Account Number </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->account_number }}" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group">
+                                <label>IBAN </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->iban }}" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group">
+                                <label>Swift Code </label>
+                                <input type="text" class="form-control form-control-sm"
+                                    value="{{ $invoice->swift_code }}" readonly />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <h6 class="text-primary">Invoice Line Details</h6>
+                            <hr>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered table-hover">
+                                    <thead>
+                                        <tr class="alert-secondary">
+                                            <th>Line Number</th>
+                                            <th>Item Code</th>
+                                            <th>Item Description</th>
+                                            <th>Quantity</th>
+                                            <th>Unit Price</th>
+                                            <th>Extended Price</th>
+                                            <th>VAT Rate</th>
+                                            <th>VAT Amount</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse ($invoice->lines as $line)
+                                            <tr>
+                                                <td>{{ $line->line_number }}</td>
+                                                <td>{{ $line->item_code }}</td>
+                                                <td>{{ $line->item_description }}</td>
+                                                <td>{{ $line->quantity }}</td>
+                                                <td>{{ $line->unit_price }}</td>
+                                                <td>{{ $line->extended_price }}</td>
+                                                <td>{{ $line->vat_rate }}</td>
+                                                <td>{{ $line->vat_amount }}</td>
+                                                <td>{{ $line->total }}</td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="9" class="text-center">No invoice lines found.</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection

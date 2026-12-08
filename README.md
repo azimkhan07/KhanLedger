@@ -1,59 +1,80 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# KhanLedger
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+KhanLedger is a Laravel-based Accounting, ERP, and Inventory Management system designed for small shops and growing businesses. It brings sales, invoicing, inventory, returns, vouchers, ledgers, and audit exports into one clean, fast dashboard.
 
-## About Laravel
+## Short Description
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+A complete business management web app for billing, stock, accounting, and audit-ready voucher tracking.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Core Modules
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Dashboard**: business stats and year-wise revenue graph.
+- **Customers**: customer master and quick search/add flow.
+- **Sales Orders**: create/manage orders, inline status updates, auto-invoice on completion.
+- **Invoices**: invoice creation, detail view, A4/thermal print.
+- **Payments**: payment records linked to invoices.
+- **Inventory**: stock tracking, low-stock/defective visibility, movement history.
+- **Returns**: return entries with stock impact.
+- **Accounting**: chart of accounts, ledgers, vouchers (Sales/Purchase/Receipt/Payment/Contra/Journal), double-entry validation (Dr = Cr), audit status, CSV/PDF export.
 
-## Learning Laravel
+## Role & Access Plan (In Progress)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+- **Super Admin**: full system access, global settings, module/feature hide-show control, user/shop access management.
+- **Shop Owner Admin**: business operations access as configured by Super Admin.
+- **Staff Users**: permission-based access (planned).
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+> Current build includes admin authentication and module foundation; full role/permission matrix is the next implementation phase.
 
-## Laravel Sponsors
+## Tech Stack
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- **Backend**: Laravel 12, PHP 8.2+
+- **Database**: MySQL (legacy business tables supported), migrations for app/accounting tables
+- **Frontend**: Blade, Bootstrap, jQuery, Axios, Vite
+- **PDF/Exports**: DomPDF (PDF), CSV exports
+- **Testing**: PHPUnit feature tests
 
-### Premium Partners
+## Project Process
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+1. **Requirement & Flow Mapping**: mapped sales, inventory, and accounting workflows.
+2. **Foundation Setup**: Laravel app structure, auth, dashboard, master modules.
+3. **Business Operations**: customer, sales order, invoice, payment, return flows.
+4. **Inventory Management**: stock movement, adjustments, low-stock/defective tracking.
+5. **Accounting Layer**: accounts, ledgers, vouchers, double-entry posting, audit logs/export.
+6. **UI/UX Refinement**: compact responsive screens, faster AJAX actions.
+7. **Testing & Stabilization**: feature tests and smoke checks.
+8. **Next Phases**: permissions, reports, purchase/GRN, valuation/COGS, production hardening.
 
-## Contributing
+## Local Setup
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+npm install
+npm run build
+php artisan serve
+```
 
-## Code of Conduct
+## Default Admin (local seed)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- Email: `admin@einvoice.local`
+- Password: `admin123`
 
-## Security Vulnerabilities
+## Useful Commands
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php artisan test
+php artisan view:cache
+php artisan route:list
+```
 
-## License
+## Development Notes
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Do **not** run `php artisan migrate:fresh` on existing business data (legacy tables may be dropped).
+- Use `php artisan migrate` for incremental schema updates.
+- Voucher posting enforces balanced entries (total debit must equal total credit).
+
+## Status
+
+KhanLedger is an active MVP with working sales/inventory/accounting foundations. Advanced ERP controls (full permission matrix, accounting reports, purchase/GRN, valuation/COGS, backups/hardening) are planned next.

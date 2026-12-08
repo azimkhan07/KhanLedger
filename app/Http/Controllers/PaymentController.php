@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\InvoiceMaster;
+use App\Models\PaymentMaster;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class PaymentController extends Controller
+{
+    public function index(Request $request)
+    {
+        $payments = PaymentMaster::orderByDesc('payment_id')->get();
+
+        if ($request->expectsJson()) {
+            return response()->json(['data' => $payments]);
+        }
+
+        return view('payment.index', compact('payments'));
+    }
+
+    public function create()
+    {
+        $invoices = InvoiceMaster::withSum('lines as extended_total', 'extended_price')
+            ->withSum('lines as vat_total', 'vat_amount')
+            ->withSum('lines as grand_total', 'total')
+            ->orderBy('invoice_number')
+            ->get();
+        $preferences = auth()->user()->preferences ?? [];
+
+        return view('payment.create', compact('invoices', 'preferences'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'payment_number' => ['required', 'string', 'max:500'],
+            'payment_date' => ['nullable', 'string', 'max:500'],
+            'due_date' => ['nullable', 'string', 'max:500'],
+            'po_no' => ['nullable', 'string', 'max:50'],
+            'supplier_number' => ['nullable', 'string', 'max:50'],
+            'supplier_name' => ['nullable', 'string', 'max:500'],
+            'payment_term' => ['nullable', 'string', 'max:50'],
+            'vat_number' => ['nullable', 'string', 'max:50'],
+            'tax_reg_number' => ['nullable', 'string', 'max:50'],
+            'org_id' => ['nullable', 'string', 'max:50'],
+            'invoice_number' => ['nullable', 'string', 'max:50'],
+            'extended_price' => ['nullable', 'string', 'max:50'],
+            'vat_rate' => ['nullable', 'string', 'max:50'],
+            'vat_amount' => ['nullable', 'string', 'max:50'],
+            'total' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        DB::table('payment_master')->insert([
+            'payment_number' => $data['payment_number'],
+            'payment_date' => $data['payment_date'] ?? now()->toDateString(),
+            'due_date' => $data['due_date'] ?? now()->toDateString(),
+            'po_no' => $data['po_no'] ?? '',
+            'supplier_number' => $data['supplier_number'] ?? '',
+            'supplier_name' => $data['supplier_name'] ?? '',
+            'payment_term' => $data['payment_term'] ?? '',
+            'vat_number' => $data['vat_number'] ?? '',
+            'tax_reg_number' => $data['tax_reg_number'] ?? '',
+            'org_id' => $data['org_id'] ?? '',
+            'invoice_number' => $data['invoice_number'] ?? '',
+            'extended_price' => $data['extended_price'] ?? '',
+            'vat_rate' => $data['vat_rate'] ?? '',
+            'vat_amount' => $data['vat_amount'] ?? '',
+            'total' => $data['total'] ?? '',
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Payment '.$data['payment_number'].' created successfully.',
+                'redirect' => route('payment.index'),
+            ], 201);
+        }
+
+        return redirect()
+            ->route('payment.index')
+            ->with('success', 'Payment created successfully.');
+    }
+}

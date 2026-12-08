@@ -1,0 +1,192 @@
+@extends('layouts.app')
+
+@section('title', 'Add Payment - KhanLedger')
+
+@section('content')
+    <form method="POST" action="{{ route('payment.store') }}" data-ajax-form>
+        @csrf
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title text-primary">Add New Payment
+                            <span style="float: right;">
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    <i data-feather="save"></i> Save
+                                </button>
+                            </span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @if ($errors->any())
+                            <div class="alert alert-danger">
+                                <ul class="mb-0">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        <div class="row">
+                            <div class="col-md-12">
+                                <h6>Payment Details</h6>
+                                <hr>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Payment Number <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control form-control-sm" name="payment_number"
+                                        value="{{ old('payment_number') }}" required />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Payment Date</label>
+                                    <input type="date" class="form-control form-control-sm" name="payment_date"
+                                        value="{{ old('payment_date', date('Y-m-d')) }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Due Date</label>
+                                    <input type="date" class="form-control form-control-sm" name="due_date"
+                                        value="{{ old('due_date', date('Y-m-d')) }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>PO Number</label>
+                                    <input type="text" class="form-control form-control-sm" name="po_no"
+                                        value="{{ old('po_no') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Invoice</label>
+                                    <select class="form-control form-control-sm" id="invoice-select">
+                                        <option value="">Select Invoice</option>
+                                        @foreach ($invoices as $invoice)
+                                            <option value="{{ $invoice->invoice_number }}"
+                                                data-number="{{ $invoice->customer_number }}"
+                                                data-name="{{ $invoice->customer_name }}"
+                                                data-term="{{ $invoice->payment_term }}"
+                                                data-vat="{{ $invoice->vat_number }}"
+                                                data-ext="{{ $invoice->extended_total }}"
+                                                data-vat-amount="{{ $invoice->vat_total }}"
+                                                data-total="{{ $invoice->grand_total }}">
+                                                {{ $invoice->invoice_number }} - {{ $invoice->customer_name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Invoice Number</label>
+                                    <input type="text" class="form-control form-control-sm" name="invoice_number"
+                                        id="invoice_number" value="{{ old('invoice_number') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Supplier Number</label>
+                                    <input type="text" class="form-control form-control-sm" name="supplier_number"
+                                        id="supplier_number" value="{{ old('supplier_number') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Supplier Name</label>
+                                    <input type="text" class="form-control form-control-sm" name="supplier_name"
+                                        id="supplier_name" value="{{ old('supplier_name') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Payment Term</label>
+                                    <input type="text" class="form-control form-control-sm" name="payment_term"
+                                        id="payment_term"
+                                        value="{{ old('payment_term', $preferences['payment_term'] ?? '') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>VAT Number</label>
+                                    <input type="text" class="form-control form-control-sm" name="vat_number"
+                                        id="vat_number" value="{{ old('vat_number') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Tax Registration Number</label>
+                                    <input type="text" class="form-control form-control-sm" name="tax_reg_number"
+                                        value="{{ old('tax_reg_number') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Organization ID</label>
+                                    <input type="text" class="form-control form-control-sm" name="org_id"
+                                        value="{{ old('org_id', $preferences['org_id'] ?? '') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Extended Price</label>
+                                    <input type="text" class="form-control form-control-sm" name="extended_price"
+                                        id="extended_price" value="{{ old('extended_price') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>VAT Rate</label>
+                                    <input type="text" class="form-control form-control-sm" name="vat_rate"
+                                        id="vat_rate" value="{{ old('vat_rate') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>VAT Amount</label>
+                                    <input type="text" class="form-control form-control-sm" name="vat_amount"
+                                        id="vat_amount" value="{{ old('vat_amount') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Total</label>
+                                    <input type="text" class="form-control form-control-sm" name="total"
+                                        id="total" value="{{ old('total') }}" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+@endsection
+
+@push('scripts')
+    <script>
+        $(function() {
+            $('#invoice-select').on('change', function() {
+                const opt = $(this).find('option:selected');
+                const ext = parseFloat(opt.data('ext')) || 0;
+                const vat = parseFloat(opt.data('vat-amount')) || 0;
+                const total = parseFloat(opt.data('total')) || 0;
+                const rate = ext > 0 ? (vat / ext) * 100 : 0;
+
+                $('#invoice_number').val(opt.val() || '');
+                $('#supplier_number').val(opt.data('number') || '');
+                $('#supplier_name').val(opt.data('name') || '');
+                $('#payment_term').val(opt.data('term') || '');
+                $('#vat_number').val(opt.data('vat') || '');
+                $('#extended_price').val(ext.toFixed(2));
+                $('#vat_rate').val(rate.toFixed(2));
+                $('#vat_amount').val(vat.toFixed(2));
+                $('#total').val(total.toFixed(2));
+            });
+        });
+    </script>
+@endpush

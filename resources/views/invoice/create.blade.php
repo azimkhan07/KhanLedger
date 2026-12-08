@@ -1,0 +1,335 @@
+@extends('layouts.app')
+
+@section('title', 'Add Invoice - KhanLedger')
+
+@section('content')
+    <form method="POST" action="{{ route('invoice.store') }}" data-ajax-form>
+        @csrf
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title text-primary">Add New Invoice
+                            <span style="float: right;">
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    <i data-feather="save"></i> Save
+                                </button>
+                            </span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @if ($errors->any())
+                            <div class="alert alert-danger">
+                                <ul class="mb-0">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        <div class="row">
+                            <div class="col-md-12">
+                                <h6>Invoice Details</h6>
+                                <hr>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Invoice Number <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control form-control-sm" name="invoice_number"
+                                        value="{{ old('invoice_number') }}" required />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Invoice Date</label>
+                                    <input type="date" class="form-control form-control-sm" name="invoice_date"
+                                        value="{{ old('invoice_date', date('Y-m-d')) }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Due Date</label>
+                                    <input type="date" class="form-control form-control-sm" name="due_date"
+                                        value="{{ old('due_date', date('Y-m-d')) }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>SOC Number</label>
+                                    <input type="text" class="form-control form-control-sm" name="soc_no"
+                                        value="{{ old('soc_no') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Customer</label>
+                                    <select class="form-control form-control-sm" id="customer-select">
+                                        <option value="">Select Customer</option>
+                                        @foreach ($customers as $customer)
+                                            <option value="{{ $customer->customer_id }}"
+                                                data-number="{{ $customer->customer_number }}"
+                                                data-name="{{ $customer->customer_name }}"
+                                                data-term="{{ $customer->payment_term }}"
+                                                data-vat="{{ $customer->tax_reg_number }}">
+                                                {{ $customer->customer_number }} - {{ $customer->customer_name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Customer Number</label>
+                                    <input type="text" class="form-control form-control-sm" name="customer_number"
+                                        id="customer_number" value="{{ old('customer_number') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Customer Name</label>
+                                    <input type="text" class="form-control form-control-sm" name="customer_name"
+                                        id="customer_name" value="{{ old('customer_name') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Payment Term</label>
+                                    <input type="text" class="form-control form-control-sm" name="payment_term"
+                                        id="payment_term"
+                                        value="{{ old('payment_term', $preferences['payment_term'] ?? '') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>VAT Number</label>
+                                    <input type="text" class="form-control form-control-sm" name="vat_number"
+                                        value="{{ old('vat_number') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Tax Registration Number</label>
+                                    <input type="text" class="form-control form-control-sm" name="tax_reg_number"
+                                        id="tax_reg_number" value="{{ old('tax_reg_number') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Organization ID</label>
+                                    <input type="text" class="form-control form-control-sm" name="org_id"
+                                        value="{{ old('org_id', $preferences['org_id'] ?? '') }}" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12">
+                                <h6>Bank Details</h6>
+                                <hr>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Bank</label>
+                                    <select class="form-control form-control-sm" id="bank-select">
+                                        <option value="">Select Bank</option>
+                                        @foreach ($banks as $bank)
+                                            <option value="{{ $bank->bank_name }}"
+                                                data-name="{{ $bank->bank_name }}"
+                                                data-account="{{ $bank->account_number }}"
+                                                data-iban="{{ $bank->iban }}"
+                                                data-swift="{{ $bank->swift_code }}">
+                                                {{ $bank->bank_name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Bank Name</label>
+                                    <input type="text" class="form-control form-control-sm" name="bank_name"
+                                        id="bank_name" value="{{ old('bank_name') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Account Number</label>
+                                    <input type="text" class="form-control form-control-sm" name="account_number"
+                                        id="account_number" value="{{ old('account_number') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>IBAN</label>
+                                    <input type="text" class="form-control form-control-sm" name="iban"
+                                        id="iban" value="{{ old('iban') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Swift Code</label>
+                                    <input type="text" class="form-control form-control-sm" name="swift_code"
+                                        id="swift_code" value="{{ old('swift_code') }}" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12">
+                                <h6>Invoice Lines
+                                    <span style="float: right;">
+                                        <button id="add-line-button" type="button"
+                                            class="btn btn-sm btn-outline-primary"><i data-feather="plus"></i></button>
+                                    </span>
+                                </h6>
+                                <hr>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead class="alert-secondary">
+                                    <tr>
+                                        <th>Line No.</th>
+                                        <th>Item Code</th>
+                                        <th>Item Description</th>
+                                        <th>Qty</th>
+                                        <th>Unit Price</th>
+                                        <th>Ext. Price</th>
+                                        <th>VAT Rate</th>
+                                        <th>VAT Amount</th>
+                                        <th>Total</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="line-container">
+                                    <tr>
+                                        <td><input type="text" class="form-control form-control-sm"
+                                                name="lines[0][line_number]" value="1"></td>
+                                        <td><input type="text" class="form-control form-control-sm"
+                                                name="lines[0][item_code]"></td>
+                                        <td><input type="text" class="form-control form-control-sm"
+                                                name="lines[0][item_description]"></td>
+                                        <td><input type="text" class="form-control form-control-sm line-qty"
+                                                name="lines[0][quantity]"></td>
+                                        <td><input type="text" class="form-control form-control-sm line-price"
+                                                name="lines[0][unit_price]"></td>
+                                        <td><input type="text" class="form-control form-control-sm line-ext"
+                                                name="lines[0][extended_price]"></td>
+                                        <td><input type="text" class="form-control form-control-sm line-vat-rate"
+                                                name="lines[0][vat_rate]"></td>
+                                        <td><input type="text" class="form-control form-control-sm line-vat"
+                                                name="lines[0][vat_amount]"></td>
+                                        <td><input type="text" class="form-control form-control-sm line-total"
+                                                name="lines[0][total]"></td>
+                                        <td><button type="button"
+                                                class="btn btn-sm btn-outline-danger remove-line">&times;</button></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th colspan="5" class="text-end">Totals</th>
+                                        <th><input type="text" id="invoice-subtotal"
+                                                class="form-control form-control-sm" readonly></th>
+                                        <th></th>
+                                        <th><input type="text" id="invoice-vat" class="form-control form-control-sm"
+                                                readonly></th>
+                                        <th><input type="text" id="invoice-grand" class="form-control form-control-sm"
+                                                readonly></th>
+                                        <th></th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+@endsection
+
+@push('scripts')
+    <script>
+        $(function() {
+            const num = function(value) {
+                return parseFloat(String(value || '').replace(/,/g, '')) || 0;
+            };
+
+            const recalcRow = function($row) {
+                const qty = num($row.find('.line-qty').val());
+                const price = num($row.find('.line-price').val());
+                const rate = num($row.find('.line-vat-rate').val());
+                const ext = qty * price;
+                const vat = ext * rate / 100;
+
+                $row.find('.line-ext').val(ext.toFixed(2));
+                $row.find('.line-vat').val(vat.toFixed(2));
+                $row.find('.line-total').val((ext + vat).toFixed(2));
+            };
+
+            const recalcTotals = function() {
+                let ext = 0;
+                let vat = 0;
+                let grand = 0;
+
+                $('#line-container tr').each(function() {
+                    ext += num($(this).find('.line-ext').val());
+                    vat += num($(this).find('.line-vat').val());
+                    grand += num($(this).find('.line-total').val());
+                });
+
+                $('#invoice-subtotal').val(ext.toFixed(2));
+                $('#invoice-vat').val(vat.toFixed(2));
+                $('#invoice-grand').val(grand.toFixed(2));
+            };
+
+            $(document).on('input', '.line-qty, .line-price, .line-vat-rate', function() {
+                recalcRow($(this).closest('tr'));
+                recalcTotals();
+            });
+
+            $('#customer-select').on('change', function() {
+                const opt = $(this).find('option:selected');
+                $('#customer_number').val(opt.data('number') || '');
+                $('#customer_name').val(opt.data('name') || '');
+                $('#payment_term').val(opt.data('term') || '');
+                $('#tax_reg_number').val(opt.data('vat') || '');
+            });
+
+            $('#bank-select').on('change', function() {
+                const opt = $(this).find('option:selected');
+                $('#bank_name').val(opt.data('name') || '');
+                $('#account_number').val(opt.data('account') || '');
+                $('#iban').val(opt.data('iban') || '');
+                $('#swift_code').val(opt.data('swift') || '');
+            });
+
+            let lineIndex = 1;
+
+            $('#add-line-button').on('click', function() {
+                const i = lineIndex++;
+                const html = `
+                    <tr>
+                        <td><input type="text" class="form-control form-control-sm" name="lines[${i}][line_number]" value="${i + 1}"></td>
+                        <td><input type="text" class="form-control form-control-sm" name="lines[${i}][item_code]"></td>
+                        <td><input type="text" class="form-control form-control-sm" name="lines[${i}][item_description]"></td>
+                        <td><input type="text" class="form-control form-control-sm line-qty" name="lines[${i}][quantity]"></td>
+                        <td><input type="text" class="form-control form-control-sm line-price" name="lines[${i}][unit_price]"></td>
+                        <td><input type="text" class="form-control form-control-sm line-ext" name="lines[${i}][extended_price]"></td>
+                        <td><input type="text" class="form-control form-control-sm line-vat-rate" name="lines[${i}][vat_rate]"></td>
+                        <td><input type="text" class="form-control form-control-sm line-vat" name="lines[${i}][vat_amount]"></td>
+                        <td><input type="text" class="form-control form-control-sm line-total" name="lines[${i}][total]"></td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger remove-line">&times;</button></td>
+                    </tr>`;
+                $('#line-container').append(html);
+            });
+
+            $(document).on('click', '.remove-line', function() {
+                $(this).closest('tr').remove();
+                recalcTotals();
+            });
+
+            recalcTotals();
+        });
+    </script>
+@endpush

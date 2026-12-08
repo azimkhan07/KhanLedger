@@ -21,7 +21,12 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'role',
+        'is_super_admin',
+        'status',
         'password',
+        'preferences',
+        'permissions',
     ];
 
     /**
@@ -44,6 +49,14 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_super_admin' => 'boolean',
+            'preferences' => 'array',
+            'permissions' => 'array',
         ];
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return (bool) $this->is_super_admin || $this->role === 'super_admin';
     }
 }

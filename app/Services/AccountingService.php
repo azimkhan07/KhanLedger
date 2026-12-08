@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Account;
+use App\Models\AuditLog;
+use App\Models\InvoiceMaster;
+use App\Models\Voucher;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class AccountingService
+{
+    private const PREFIXES = [
+        'Sales' => 'SV',
+        'Purchase' => 'PV',
+        'Receipt' => 'RV',
+        'Payment' => 'PMT',
+        'Contra' => 'CV',
+        'Journal' => 'JV',
+    ];
+
+    public function postSalesInvoice(InvoiceMaster $invoice): ?Voucher
+    {
+        return DB::transaction(function () use ($invoice) {
+            $existing = Voucher::where('reference_type', InvoiceMaster::class)
+                ->where('reference_id', $invoice->invoice_id)
+                ->first();
+
+            if ($existing) {
+                return $existing;
+            }
+
+            $invoice->loadMissing('lines');
+
+            $salesAmount = round((float) $invoice->lines->sum('extended_price'), 2);
+            $taxAmount = round((float) $invoice->lines->sum('vat_amount'), 2);
+            $totalAmount = round((float) $invoice->lines->sum('total'), 2);
+
+            if ($totalAmount <= 0) {
+                return null;
+            }
+
+            $receivable = $this->account('1100', 'Accounts Receivable', 'asset');
+            $sales = $this->account('4000', 'Sales Revenue', 'income');
+            $tax = $this->account('2100', 'VAT Payable', 'liability');
+
+            $entries = [
+                [
+                    'account_id' => $receivable->id,
+                    'debit' => $totalAmount,
+                    'credit' => 0,
+                    'narration' => 'Invoice '.$invoice->invoice_number.' - '.$invoice->customer_name,
+                ],
+                [
+                    'account_id' => $sales->id,
+                    'debit' => 0,
+                    'credit' => $salesAmount,
+                    'narration' => 'Sales value',
+                ],
+            ];
+
+            if ($taxAmount > 0) {
+                $entries[] = [
+                    'account_id' => $tax->id,
+                    'debit' => 0,
+                    'credit' => $taxAmount,
+                    'narration' => 'VAT on sales',
+                ];
+            }
+
+            return $this->createVoucher([
+                'voucher_type' => 'Sales',
+                'voucher_date' => $invoice->invoice_date ?: now()->toDateString(),
+                'narration' => 'Sales invoice '.$invoice->invoice_number.' - '.$invoice->customer_name,
+                'reference_type' => InvoiceMaster::class,
+                'reference_id' => $invoice->invoice_id,
+                'reference_no' => $invoice->invoice_number,
+                'org_id' => $invoice->org_id ?? '',
+                'created_by' => auth()->id(),
+            ], $entries, false);
+        });
+    }
+
+    public function createVoucher(array $data, array $entries, bool $writeAuditLog = true): Voucher
+    {
+        return DB::transaction(function () use ($data, $entries, $writeAuditLog) {
+            $prepared = $this->prepareEntries($entries);
+            $debitTotal = round(array_sum(array_column($prepared, 'debit')), 2);
+            $creditTotal = round(array_sum(array_column($prepared, 'credit')), 2);
+
+            if ($debitTotal <= 0 || abs($debitTotal - $creditTotal) > 0.009) {
+                throw ValidationException::withMessages([
+                    'entries' => 'Total debit and credit must be equal and greater than zero.',
+                ]);
+            }
+
+            $voucher = Voucher::create([
+                'voucher_number' => $this->nextVoucherNumber($data['voucher_type']),
+                'voucher_type' => $data['voucher_type'],
+                'voucher_date' => $data['voucher_date'] ?? now()->toDateString(),
+                'narration' => $data['narration'] ?? '',
+                'reference_type' => $data['reference_type'] ?? null,
+                'reference_id' => $data['reference_id'] ?? null,
+                'reference_no' => $data['reference_no'] ?? '',
+                'total_amount' => $debitTotal,
+                'status' => $data['status'] ?? 'posted',
+                'audit_status' => 'pending',
+                'created_by' => $data['created_by'] ?? auth()->id(),
+                'org_id' => $data['org_id'] ?? '',
+            ]);
+
+            foreach ($prepared as $index => $entry) {
+                $voucher->entries()->create([
+                    'account_id' => $entry['account_id'],
+                    'line_no' => $index + 1,
+                    'debit' => $entry['debit'],
+                    'credit' => $entry['credit'],
+                    'narration' => $entry['narration'] ?? '',
+                ]);
+            }
+
+            if ($writeAuditLog) {
+                $this->log($voucher, 'created', 'Voucher '.$voucher->voucher_number.' created.');
+            }
+
+            return $voucher->load('entries.account');
+        });
+    }
+
+    public function sendForAudit(Voucher $voucher, ?int $userId = null): Voucher
+    {
+        if ($voucher->audit_status === 'sent') {
+            return $voucher;
+        }
+
+        $voucher->update([
+            'audit_status' => 'sent',
+            'audit_sent_at' => now(),
+        ]);
+
+        $this->log($voucher, 'sent_for_audit', 'Voucher '.$voucher->voucher_number.' sent for audit.', $userId);
+
+        return $voucher->fresh('entries.account');
+    }
+
+    public function log($auditable, string $action, string $description, ?int $userId = null): void
+    {
+        AuditLog::create([
+            'auditable_type' => $auditable::class,
+            'auditable_id' => $auditable->getKey(),
+            'action' => $action,
+            'description' => $description,
+            'user_id' => $userId ?? auth()->id(),
+        ]);
+    }
+
+    private function prepareEntries(array $entries): array
+    {
+        $prepared = [];
+
+        foreach ($entries as $entry) {
+            $debit = round((float) ($entry['debit'] ?? 0), 2);
+            $credit = round((float) ($entry['credit'] ?? 0), 2);
+
+            if ($debit <= 0 && $credit <= 0) {
+                continue;
+            }
+
+            $prepared[] = [
+                'account_id' => (int) $entry['account_id'],
+                'debit' => $debit,
+                'credit' => $credit,
+                'narration' => $entry['narration'] ?? '',
+            ];
+        }
+
+        return $prepared;
+    }
+
+    private function nextVoucherNumber(string $type): string
+    {
+        $prefix = self::PREFIXES[$type] ?? 'VCH';
+        $next = ((int) Voucher::max('id')) + 1;
+
+        return $prefix.'-'.str_pad((string) $next, 5, '0', STR_PAD_LEFT);
+    }
+
+    private function account(string $code, string $name, string $type): Account
+    {
+        return Account::firstOrCreate(
+            ['code' => $code],
+            [
+                'name' => $name,
+                'type' => $type,
+                'is_system' => true,
+                'status' => 'active',
+                'org_id' => '',
+            ]
+        );
+    }
+}

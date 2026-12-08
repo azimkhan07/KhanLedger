@@ -1,12 +1,13 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "azimkhan07/khanledger",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "KhanLedger - Accounting, ERP, and Inventory Management System built with Laravel.",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
         "php": "^8.2",
+        "barryvdh/laravel-dompdf": "^3.1",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1"
     },
