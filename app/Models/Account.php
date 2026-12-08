@@ -16,6 +16,10 @@ class Account extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'opening_balance' => 'decimal:2',
+    ];
+
     public function entries()
     {
         return $this->hasMany(VoucherEntry::class);
@@ -31,8 +35,14 @@ class Account extends Model
         return (float) $this->entries()->sum('credit');
     }
 
+    public function openingSigned(): float
+    {
+        $amt = (float) ($this->opening_balance ?? 0);
+        return strtoupper((string) ($this->opening_balance_type ?? 'Dr')) === 'Cr' ? -$amt : $amt;
+    }
+
     public function balance(): float
     {
-        return round($this->debitTotal() - $this->creditTotal(), 2);
+        return round($this->openingSigned() + $this->debitTotal() - $this->creditTotal(), 2);
     }
 }

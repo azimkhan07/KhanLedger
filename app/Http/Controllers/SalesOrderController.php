@@ -43,8 +43,10 @@ class SalesOrderController extends Controller
         $preferences = auth()->user()->preferences ?? [];
         $nextSocNumber = ((int) SalesOrderHeader::max('soc_number')) + 1;
         $statuses = ['Pending', 'Confirmed', 'Processing', 'Completed'];
+        $countries = CountryConfig::all();
+        $selectedCountry = $preferences['default_country'] ?? 'OTHER';
 
-        return view('sales_order.create', compact('sites', 'productOptions', 'preferences', 'nextSocNumber', 'statuses'));
+        return view('sales_order.create', compact('sites', 'productOptions', 'preferences', 'nextSocNumber', 'statuses', 'countries', 'selectedCountry'));
     }
 
     public function store(Request $request)
@@ -67,6 +69,7 @@ class SalesOrderController extends Controller
             'tax_amount' => ['nullable', 'string', 'max:500'],
             'total' => ['nullable', 'string', 'max:500'],
             'org_id' => ['nullable', 'string', 'max:500'],
+            'country_code' => ['nullable', 'string', 'max:10'],
             'lines' => ['nullable', 'array'],
             'lines.*.item_id' => ['nullable', 'integer'],
             'lines.*.quantity' => ['nullable', 'numeric'],

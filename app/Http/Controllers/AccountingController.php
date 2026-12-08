@@ -20,7 +20,14 @@ class AccountingController extends Controller
         $accounts = Account::withSum('entries as debit_total', 'debit')
             ->withSum('entries as credit_total', 'credit')
             ->orderBy('code')
-            ->get();
+            ->get()
+            ->map(function ($a) {
+                $open = (float) ($a->opening_balance ?? 0);
+                $isDr = strtoupper((string) ($a->opening_balance_type ?? 'Dr')) === 'Dr';
+                $a->debit_total = (float) ($a->debit_total ?? 0) + ($isDr ? $open : 0);
+                $a->credit_total = (float) ($a->credit_total ?? 0) + (! $isDr ? $open : 0);
+                return $a;
+            });
 
         if ($request->expectsJson()) {
             return response()->json(['data' => $accounts]);
@@ -35,6 +42,8 @@ class AccountingController extends Controller
             'code' => ['required', 'string', 'max:50', 'unique:accounts,code'],
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:asset,liability,equity,income,expense'],
+            'opening_balance' => ['nullable', 'numeric', 'min:0'],
+            'opening_balance_type' => ['nullable', 'in:Dr,Cr'],
             'org_id' => ['nullable', 'string', 'max:50'],
         ]);
 
@@ -42,6 +51,8 @@ class AccountingController extends Controller
             'code' => $data['code'],
             'name' => $data['name'],
             'type' => $data['type'],
+            'opening_balance' => $data['opening_balance'] ?? 0,
+            'opening_balance_type' => $data['opening_balance_type'] ?? 'Dr',
             'is_system' => false,
             'status' => 'active',
             'org_id' => $data['org_id'] ?? '',
@@ -60,29 +71,45 @@ class AccountingController extends Controller
     public function ledger(Request $request, string $id)
     {
         $account = Account::findOrFail($id);
+        $from = $request->query('from');
+        $to = $request->query('to');
 
-        $entries = VoucherEntry::with('voucher')
+        $base = VoucherEntry::with('voucher')
             ->where('voucher_entries.account_id', $account->id)
-            ->join('vouchers', 'vouchers.id', '=', 'voucher_entries.voucher_id')
+            ->join('vouchers', 'vouchers.id', '=', 'voucher_entries.voucher_id');
+
+        $opening = (float) $account->openingSigned();
+        if ($from) {
+            $before = (clone $base)->whereDate('vouchers.voucher_date', '<', $from)->select('voucher_entries.*')->get();
+            $opening += (float) $before->sum('debit') - (float) $before->sum('credit');
+        }
+
+        $entries = (clone $base)
+            ->when($from, fn ($q) => $q->whereDate('vouchers.voucher_date', '>=', $from))
+            ->when($to, fn ($q) => $q->whereDate('vouchers.voucher_date', '<=', $to))
             ->orderBy('vouchers.voucher_date')
             ->orderBy('vouchers.id')
             ->select('voucher_entries.*')
             ->get();
 
-        $running = 0;
+        $running = $opening;
         $entries->each(function ($entry) use (&$running) {
             $running += (float) $entry->debit - (float) $entry->credit;
             $entry->running_balance = round($running, 2);
         });
 
+        $closing = round($running, 2);
+
         if ($request->expectsJson()) {
             return response()->json([
                 'data' => $account,
                 'entries' => $entries,
+                'opening' => $opening,
+                'closing' => $closing,
             ]);
         }
 
-        return view('accounting.ledger', compact('account', 'entries', 'running'));
+        return view('accounting.ledger', compact('account', 'entries', 'running', 'opening', 'closing', 'from', 'to'));
     }
 
     public function vouchers(Request $request)
@@ -287,8 +314,8 @@ class AccountingController extends Controller
             ->orderBy('code')
             ->get()
             ->map(function ($account) {
-                $debit = (float) ($account->debit_total ?? 0);
-                $credit = (float) ($account->credit_total ?? 0);
+                $debit = (float) ($account->debit_total ?? 0) + ((strtoupper((string)($account->opening_balance_type ?? 'Dr')) === 'Dr') ? (float)($account->opening_balance ?? 0) : 0);
+                $credit = (float) ($account->credit_total ?? 0) + ((strtoupper((string)($account->opening_balance_type ?? 'Dr')) === 'Cr') ? (float)($account->opening_balance ?? 0) : 0);
                 $balance = round($debit - $credit, 2);
 
                 $account->debit_total = $debit;
@@ -393,8 +420,8 @@ class AccountingController extends Controller
             ->get();
 
         $mapBalance = function ($a, $normalDebit) {
-            $debit = (float) $a->debit_total;
-            $credit = (float) $a->credit_total;
+            $debit = (float) $a->debit_total + ((strtoupper((string)($a->opening_balance_type ?? 'Dr')) === 'Dr') ? (float)($a->opening_balance ?? 0) : 0);
+            $credit = (float) $a->credit_total + ((strtoupper((string)($a->opening_balance_type ?? 'Dr')) === 'Cr') ? (float)($a->opening_balance ?? 0) : 0);
             $a->amount = round($normalDebit ? ($debit - $credit) : ($credit - $debit), 2);
             return $a;
         };

@@ -45,7 +45,13 @@
                                     <label>Country</label>
                                     <select class="form-control form-control-sm" name="country_code" id="country_code">
                                         @foreach(($countries ?? []) as $code => $cfg)
-                                            <option value="{{ $code }}" data-tax-id="{{ $cfg['tax_id_label'] }}" data-tax-no="{{ $cfg['tax_no_label'] }}" data-currency="{{ $cfg['currency'] }}" {{ ($selectedCountry ?? 'OTHER') === $code ? 'selected' : '' }}>{{ $cfg['name'] }}</option>
+                                            <option value="{{ $code }}"
+                                                data-tax-id="{{ $cfg['tax_id_label'] }}"
+                                                data-tax-no="{{ $cfg['tax_no_label'] }}"
+                                                data-tax-rate="{{ $cfg['tax_rate_label'] ?? 'Tax Rate %' }}"
+                                                data-tax-mode="{{ $cfg['tax_mode'] ?? 'vat' }}"
+                                                data-currency="{{ $cfg['currency'] }}"
+                                                {{ ($selectedCountry ?? 'OTHER') === $code ? 'selected' : '' }}>{{ $cfg['name'] }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -150,14 +156,14 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Tax Rate</label>
+                                    <label id="lbl_tax_rate">Tax Rate</label>
                                     <input type="text" class="form-control form-control-sm" name="vat_rate"
                                         id="vat_rate" value="{{ old('vat_rate') }}" />
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Tax Amount</label>
+                                    <label id="lbl_tax_amount">Tax Amount</label>
                                     <input type="text" class="form-control form-control-sm" name="vat_amount"
                                         id="vat_amount" value="{{ old('vat_amount') }}" />
                                 </div>
@@ -184,6 +190,8 @@
                 const opt = $('#country_code').find('option:selected');
                 $('#lbl_tax_id').text(opt.data('tax-id') || 'VAT / Tax ID');
                 $('#lbl_tax_reg').text(opt.data('tax-no') || 'Tax Registration No.');
+                $('#lbl_tax_rate').text((opt.data('tax-rate') || 'Tax Rate %'));
+                $('#lbl_tax_amount').text((opt.data('tax-mode') === 'gst') ? 'GST Amount' : 'Tax Amount');
             }
             $('#country_code').on('change', applyCountryLabels);
             applyCountryLabels();

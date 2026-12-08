@@ -240,7 +240,7 @@
                 <p>Bank: {{ $invoice->bank_name ?: '-' }}</p>
                 <p>Account: {{ $invoice->account_number ?: '-' }}</p>
                 <p>IBAN: {{ $invoice->iban ?: '-' }}</p>
-                <p>Swift: {{ $invoice->swift_code ?: '-' }}</p>
+                <p>{{ \App\Support\CountryConfig::get($invoice->country_code ?? '')['bank_code_label'] ?? 'SWIFT / Bank Code' }}: {{ $invoice->swift_code ?: '-' }}</p>
             </div>
         </div>
 
@@ -293,7 +293,7 @@
         <div class="bank">
             <h3>Bank Details</h3>
             <p>{{ $invoice->bank_name ?: 'Not provided' }} | Account: {{ $invoice->account_number ?: '-' }} | IBAN:
-                {{ $invoice->iban ?: '-' }} | Swift: {{ $invoice->swift_code ?: '-' }}</p>
+                {{ $invoice->iban ?: '-' }} | {{ \App\Support\CountryConfig::get($invoice->country_code ?? '')['bank_code_label'] ?? 'SWIFT / Bank Code' }}: {{ $invoice->swift_code ?: '-' }}</p>
         </div>
 
         <div class="footer">

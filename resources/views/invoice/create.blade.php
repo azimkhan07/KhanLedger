@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Add Invoice - KhanLedger')
 
@@ -45,7 +45,16 @@
                                     <label>Country</label>
                                     <select class="form-control form-control-sm" name="country_code" id="country_code">
                                         @foreach(($countries ?? []) as $code => $cfg)
-                                            <option value="{{ $code }}" data-tax-id="{{ $cfg['tax_id_label'] }}" data-tax-no="{{ $cfg['tax_no_label'] }}" data-tax-rate="{{ $cfg['tax_rate_label'] }}" data-currency="{{ $cfg['currency'] }}" {{ ($selectedCountry ?? 'OTHER') === $code ? 'selected' : '' }}>{{ $cfg['name'] }}</option>
+                                            <option value="{{ $code }}"
+                                                data-tax-id="{{ $cfg['tax_id_label'] }}"
+                                                data-tax-no="{{ $cfg['tax_no_label'] }}"
+                                                data-tax-rate="{{ $cfg['tax_rate_label'] }}"
+                                                data-currency="{{ $cfg['currency'] }}"
+                                                data-bank-code="{{ $cfg['bank_code_label'] ?? 'SWIFT Code' }}"
+                                                data-bank-account="{{ $cfg['bank_account_label'] ?? 'IBAN / Account No.' }}"
+                                                data-tax-mode="{{ $cfg['tax_mode'] ?? 'vat' }}"
+                                                data-tax-components='@json($cfg["tax_components"] ?? [["key"=>"vat","label"=>($cfg["tax_rate_label"] ?? "Tax %")]])'
+                                                {{ ($selectedCountry ?? 'OTHER') === $code ? 'selected' : '' }}>{{ $cfg['name'] }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -164,7 +173,7 @@
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>Account Number</label>
+                                    <label id="lbl_bank_account">Account Number / IBAN</label>
                                     <input type="text" class="form-control form-control-sm" name="account_number"
                                         id="account_number" value="{{ old('account_number') }}" />
                                 </div>
@@ -178,7 +187,7 @@
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>Swift Code</label>
+                                    <label id="lbl_bank_code">SWIFT / Bank Code</label>
                                     <input type="text" class="form-control form-control-sm" name="swift_code"
                                         id="swift_code" value="{{ old('swift_code') }}" />
                                 </div>
@@ -206,8 +215,8 @@
                                         <th>Qty</th>
                                         <th>Unit Price</th>
                                         <th>Ext. Price</th>
-                                        <th>Tax Rate</th>
-                                        <th>Tax Amount</th>
+                                        <th id="th_tax_rate">Tax Rate %</th>
+                                        <th id="th_tax_amount">Tax Amount</th>
                                         <th>Total</th>
                                         <th></th>
                                     </tr>
@@ -226,10 +235,19 @@
                                                 name="lines[0][unit_price]"></td>
                                         <td><input type="text" class="form-control form-control-sm line-ext"
                                                 name="lines[0][extended_price]"></td>
-                                        <td><input type="text" class="form-control form-control-sm line-vat-rate"
-                                                name="lines[0][vat_rate]"></td>
-                                        <td><input type="text" class="form-control form-control-sm line-vat"
-                                                name="lines[0][vat_amount]"></td>
+                                        <td>
+                                            <div class="tax-single-wrap">
+                                                <input type="text" class="form-control form-control-sm line-vat-rate" name="lines[0][vat_rate]" placeholder="%">
+                                            </div>
+                                            <div class="tax-gst-wrap d-none">
+                                                <div class="d-flex gap-1">
+                                                    <input type="text" class="form-control form-control-sm line-cgst-rate" placeholder="CGST %">
+                                                    <input type="text" class="form-control form-control-sm line-sgst-rate" placeholder="SGST %">
+                                                </div>
+                                                <small class="text-muted gst-hint"></small>
+                                            </div>
+                                        </td>
+                                        <td><input type="text" class="form-control form-control-sm line-vat" name="lines[0][vat_amount]" readonly></td>
                                         <td><input type="text" class="form-control form-control-sm line-total"
                                                 name="lines[0][total]"></td>
                                         <td><button type="button"
@@ -261,25 +279,47 @@
 @push('scripts')
     <script>
         $(function() {
+            const num = function(value) { return parseFloat(String(value || '').replace(/,/g, '')) || 0; };
+
+            function currentTaxMode() {
+                const opt = $('#country_code').find('option:selected');
+                return (opt.data('tax-mode') || 'vat');
+            }
+            function syncTaxMode() {
+                const gst = currentTaxMode() === 'gst';
+                $('.tax-single-wrap').toggleClass('d-none', gst);
+                $('.tax-gst-wrap').toggleClass('d-none', !gst);
+            }
             function applyCountryLabels() {
                 const opt = $('#country_code').find('option:selected');
                 $('#lbl_tax_id').text(opt.data('tax-id') || 'VAT / Tax ID');
                 $('#lbl_tax_reg').text(opt.data('tax-no') || 'Tax Registration No.');
+                $('#lbl_bank_code').text(opt.data('bank-code') || 'SWIFT / Bank Code');
+                $('#lbl_bank_account').text(opt.data('bank-account') || 'Account Number / IBAN');
+                const rateLabel = opt.data('tax-rate') || 'Tax Rate %';
+                $('#th_tax_rate').text(currentTaxMode() === 'gst' ? 'CGST % + SGST %' : rateLabel);
+                $('#th_tax_amount').text(currentTaxMode() === 'gst' ? 'GST Amount' : 'Tax Amount');
+                syncTaxMode();
+                $('#line-container tr').each(function(){ recalcRow($(this)); });
+                recalcTotals();
             }
             $('#country_code').on('change', applyCountryLabels);
-            applyCountryLabels();
-
-            const num = function(value) {
-                return parseFloat(String(value || '').replace(/,/g, '')) || 0;
-            };
 
             const recalcRow = function($row) {
                 const qty = num($row.find('.line-qty').val());
                 const price = num($row.find('.line-price').val());
-                const rate = num($row.find('.line-vat-rate').val());
                 const ext = qty * price;
+                let rate = 0;
+                if (currentTaxMode() === 'gst') {
+                    const cgst = num($row.find('.line-cgst-rate').val());
+                    const sgst = num($row.find('.line-sgst-rate').val());
+                    rate = cgst + sgst;
+                    $row.find('.line-vat-rate').val(rate.toFixed(2));
+                    $row.find('.gst-hint').text((cgst || sgst) ? ('CGST '+cgst.toFixed(2)+' + SGST '+sgst.toFixed(2)+' = '+rate.toFixed(2)+'%') : '');
+                } else {
+                    rate = num($row.find('.line-vat-rate').val());
+                }
                 const vat = ext * rate / 100;
-
                 $row.find('.line-ext').val(ext.toFixed(2));
                 $row.find('.line-vat').val(vat.toFixed(2));
                 $row.find('.line-total').val((ext + vat).toFixed(2));
@@ -301,7 +341,7 @@
                 $('#invoice-grand').val(grand.toFixed(2));
             };
 
-            $(document).on('input', '.line-qty, .line-price, .line-vat-rate', function() {
+            $(document).on('input', '.line-qty, .line-price, .line-vat-rate, .line-cgst-rate, .line-sgst-rate', function() {
                 recalcRow($(this).closest('tr'));
                 recalcTotals();
             });
@@ -326,6 +366,7 @@
 
             $('#add-line-button').on('click', function() {
                 const i = lineIndex++;
+                const gst = currentTaxMode() === 'gst';
                 const html = `
                     <tr>
                         <td><input type="text" class="form-control form-control-sm" name="lines[${i}][line_number]" value="${i + 1}"></td>
@@ -334,8 +375,19 @@
                         <td><input type="text" class="form-control form-control-sm line-qty" name="lines[${i}][quantity]"></td>
                         <td><input type="text" class="form-control form-control-sm line-price" name="lines[${i}][unit_price]"></td>
                         <td><input type="text" class="form-control form-control-sm line-ext" name="lines[${i}][extended_price]"></td>
-                        <td><input type="text" class="form-control form-control-sm line-vat-rate" name="lines[${i}][vat_rate]"></td>
-                        <td><input type="text" class="form-control form-control-sm line-vat" name="lines[${i}][vat_amount]"></td>
+                        <td>
+                            <div class="tax-single-wrap ${gst ? 'd-none' : ''}">
+                                <input type="text" class="form-control form-control-sm line-vat-rate" name="lines[${i}][vat_rate]" placeholder="%">
+                            </div>
+                            <div class="tax-gst-wrap ${gst ? '' : 'd-none'}">
+                                <div class="d-flex gap-1">
+                                    <input type="text" class="form-control form-control-sm line-cgst-rate" placeholder="CGST %">
+                                    <input type="text" class="form-control form-control-sm line-sgst-rate" placeholder="SGST %">
+                                </div>
+                                <small class="text-muted gst-hint"></small>
+                            </div>
+                        </td>
+                        <td><input type="text" class="form-control form-control-sm line-vat" name="lines[${i}][vat_amount]" readonly></td>
                         <td><input type="text" class="form-control form-control-sm line-total" name="lines[${i}][total]"></td>
                         <td><button type="button" class="btn btn-sm btn-outline-danger remove-line">&times;</button></td>
                     </tr>`;
@@ -347,6 +399,7 @@
                 recalcTotals();
             });
 
+            applyCountryLabels();
             recalcTotals();
         });
     </script>

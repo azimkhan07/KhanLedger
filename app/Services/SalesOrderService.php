@@ -35,6 +35,7 @@ class SalesOrderService
                 'tax_amount' => $data['tax_amount'] ?? '',
                 'total' => $data['total'] ?? '',
                 'org_id' => $data['org_id'] ?? '',
+                'country_code' => $data['country_code'] ?? '',
             ], 'soc_header_id');
 
             foreach ($lines as $line) {

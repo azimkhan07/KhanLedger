@@ -150,7 +150,7 @@
                         </div>
                         <div class="col-md-2">
                             <div class="form-group">
-                                <label>Swift Code </label>
+                                <label>{{ $ic['bank_code_label'] ?? 'SWIFT / Bank Code' }} </label>
                                 <input type="text" class="form-control form-control-sm"
                                     value="{{ $invoice->swift_code }}" readonly />
                             </div>

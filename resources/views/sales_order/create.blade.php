@@ -37,10 +37,18 @@
                                 <input type="date" class="form-control form-control-sm" name="order_date"
                                     value="{{ old('order_date', now()->toDateString()) }}" />
                             </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label">Customer PO</label>
-                                <input type="text" class="form-control form-control-sm" name="customer_po"
-                                    value="{{ old('customer_po') }}" placeholder="PO number" />
+                            <div class="col-6 col-md-2">
+                                <label class="form-label">Country</label>
+                                <select class="form-select form-select-sm" name="country_code" id="country_code">
+                                    @foreach(($countries ?? []) as $code => $cfg)
+                                        <option value="{{ $code }}" data-currency="{{ $cfg['currency'] }}" data-tax-rate="{{ $cfg['tax_rate_label'] }}" data-tax-mode="{{ $cfg['tax_mode'] ?? 'vat' }}" {{ ($selectedCountry ?? 'OTHER') === $code ? 'selected' : '' }}>{{ $cfg['name'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label">Currency</label>
+                                <input type="text" class="form-control form-control-sm" name="currency" id="currency"
+                                    value="{{ old('currency', $preferences['currency'] ?? '') }}" />
                             </div>
                             <div class="col-6 col-md-3">
                                 <label class="form-label">Status</label>
@@ -96,11 +104,6 @@
                                 <label class="form-label">Sale Person</label>
                                 <input type="text" class="form-control form-control-sm" name="sale_person"
                                     id="sale_person" value="{{ old('sale_person') }}" />
-                            </div>
-                            <div class="col-6 col-md-4">
-                                <label class="form-label">Currency</label>
-                                <input type="text" class="form-control form-control-sm" name="currency" id="currency"
-                                    value="{{ old('currency', $preferences['currency'] ?? '') }}" />
                             </div>
                         </div>
 
@@ -249,13 +252,22 @@
                                 <label class="form-label text-nowrap">Unit Price</label>
                                 <input type="number" class="form-control form-control-sm line-unit-price text-end" name="lines[${index}][unit_price]" min="0" step="0.01" />
                             </div>
-                            <div class="col-6 col-lg-1">
-                                <label class="form-label">Tax %</label>
-                                <input type="number" class="form-control form-control-sm line-tax-rate text-end" min="0" step="0.01" />
-                            </div>
                             <div class="col-6 col-lg-2">
-                                <label class="form-label">Tax Amount</label>
+                                <label class="form-label lbl-line-tax">Tax %</label>
+                                <div class="tax-single-wrap">
+                                    <input type="number" class="form-control form-control-sm line-tax-rate text-end" min="0" step="0.01" />
+                                </div>
+                                <div class="tax-gst-wrap d-none">
+                                    <div class="d-flex gap-1">
+                                        <input type="number" class="form-control form-control-sm line-cgst-rate text-end" min="0" step="0.01" placeholder="CGST">
+                                        <input type="number" class="form-control form-control-sm line-sgst-rate text-end" min="0" step="0.01" placeholder="SGST">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-1">
+                                <label class="form-label lbl-line-tax-amt">Tax Amt</label>
                                 <input type="text" class="form-control form-control-sm line-tax text-end" name="lines[${index}][line_tax]" readonly />
+                                <small class="text-muted gst-hint d-block"></small>
                             </div>
                             <div class="col-6 col-lg-2">
                                 <label class="form-label">Request Date</label>
@@ -278,13 +290,31 @@
                 $('#line-empty').toggleClass('d-none', $('#line-container .order-line').length > 0);
             };
 
+            const currentTaxMode = function(){ return ($('#country_code').find('option:selected').data('tax-mode') || 'vat'); };
+            const syncTaxMode = function(){
+                const gst = currentTaxMode() === 'gst';
+                $('.tax-single-wrap').toggleClass('d-none', gst);
+                $('.tax-gst-wrap').toggleClass('d-none', !gst);
+                $('.lbl-line-tax').text(gst ? 'CGST% + SGST%' : (($('#country_code').find('option:selected').data('tax-rate')) || 'Tax %'));
+                $('.lbl-line-tax-amt').text(gst ? 'GST Amt' : 'Tax Amt');
+            };
+
             const recalcRow = function($row) {
                 const qty = num($row.find('.line-qty').val());
                 const price = num($row.find('.line-unit-price').val());
-                const taxRate = num($row.find('.line-tax-rate').val());
                 const linePrice = qty * price;
+                let taxRate = 0;
+                if (currentTaxMode() === 'gst') {
+                    const cgst = num($row.find('.line-cgst-rate').val());
+                    const sgst = num($row.find('.line-sgst-rate').val());
+                    taxRate = cgst + sgst;
+                    $row.find('.line-tax-rate').val(taxRate.toFixed(2));
+                    $row.find('.gst-hint').text((cgst||sgst) ? ('C'+cgst.toFixed(2)+'+S'+sgst.toFixed(2)) : '');
+                } else {
+                    taxRate = num($row.find('.line-tax-rate').val());
+                    $row.find('.gst-hint').text('');
+                }
                 const lineTax = linePrice * taxRate / 100;
-
                 $row.find('.line-price').val(linePrice.toFixed(2));
                 $row.find('.line-tax').val(lineTax.toFixed(2));
                 $row.find('.line-total').val((linePrice + lineTax).toFixed(2));
@@ -313,6 +343,7 @@
             const addOrderLine = function() {
                 $('#line-container').append(lineHtml(lineIndex++));
                 updateLineTitles();
+                syncTaxMode();
                 recalcTotals();
             };
 
@@ -482,7 +513,7 @@
                 recalcTotals();
             });
 
-            $(document).on('input', '.line-qty, .line-unit-price, .line-tax-rate', function() {
+            $(document).on('input', '.line-qty, .line-unit-price, .line-tax-rate, .line-cgst-rate, .line-sgst-rate', function() {
                 const $row = $(this).closest('.order-line');
                 recalcRow($row);
                 recalcTotals();
@@ -493,6 +524,18 @@
                 updateLineTitles();
                 recalcTotals();
             });
+
+            const syncCountry = function() {
+                const opt = $('#country_code').find('option:selected');
+                const cur = opt.data('currency');
+                if (cur && !$('#currency').data('touched')) $('#currency').val(cur);
+                syncTaxMode();
+                $('#line-container .order-line').each(function(){ recalcRow($(this)); });
+                recalcTotals();
+            };
+            $('#country_code').on('change', syncCountry);
+            $('#currency').on('input', function(){ $(this).data('touched', true); });
+            syncCountry();
 
             applySiteFilter();
             addOrderLine();
@@ -524,3 +567,5 @@
         });
     </script>
 @endpush
+
+

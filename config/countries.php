@@ -1,11 +1,53 @@
 <?php
 
 return [
-    'SA' => ['name' => 'Saudi Arabia', 'tax_id_label' => 'VAT Registration No.', 'tax_no_label' => 'Tax Registration No.', 'business_id_label' => 'CR Number', 'tax_rate_label' => 'VAT Rate %', 'currency' => 'SAR'],
-    'AE' => ['name' => 'UAE', 'tax_id_label' => 'TRN (VAT)', 'tax_no_label' => 'Tax Registration No.', 'business_id_label' => 'Trade License No.', 'tax_rate_label' => 'VAT Rate %', 'currency' => 'AED'],
-    'PK' => ['name' => 'Pakistan', 'tax_id_label' => 'NTN / STRN', 'tax_no_label' => 'Tax Registration No.', 'business_id_label' => 'Business Reg. No.', 'tax_rate_label' => 'Tax Rate %', 'currency' => 'PKR'],
-    'IN' => ['name' => 'India', 'tax_id_label' => 'GSTIN', 'tax_no_label' => 'PAN / Tax No.', 'business_id_label' => 'CIN / Business Reg. No.', 'tax_rate_label' => 'GST Rate %', 'currency' => 'INR'],
-    'US' => ['name' => 'United States', 'tax_id_label' => 'Sales Tax ID', 'tax_no_label' => 'EIN / Tax ID', 'business_id_label' => 'Business Reg. No.', 'tax_rate_label' => 'Tax Rate %', 'currency' => 'USD'],
-    'GB' => ['name' => 'United Kingdom', 'tax_id_label' => 'VAT Number', 'tax_no_label' => 'UTR / Tax Ref.', 'business_id_label' => 'Company Reg. No.', 'tax_rate_label' => 'VAT Rate %', 'currency' => 'GBP'],
-    'OTHER' => ['name' => 'Other / Global', 'tax_id_label' => 'VAT / Tax ID', 'tax_no_label' => 'Tax Registration No.', 'business_id_label' => 'Business Registration No.', 'tax_rate_label' => 'Tax Rate %', 'currency' => 'USD'],
+    'SA' => [
+        'name' => 'Saudi Arabia', 'currency' => 'SAR',
+        'tax_id_label' => 'VAT Registration No.', 'tax_no_label' => 'Tax Registration No.',
+        'business_id_label' => 'CR Number', 'tax_rate_label' => 'VAT Rate %',
+        'tax_mode' => 'vat', 'tax_components' => [['key'=>'vat','label'=>'VAT %']],
+        'bank_code_label' => 'SWIFT Code', 'bank_account_label' => 'IBAN / Account No.',
+    ],
+    'AE' => [
+        'name' => 'UAE', 'currency' => 'AED',
+        'tax_id_label' => 'TRN (VAT)', 'tax_no_label' => 'Tax Registration No.',
+        'business_id_label' => 'Trade License No.', 'tax_rate_label' => 'VAT Rate %',
+        'tax_mode' => 'vat', 'tax_components' => [['key'=>'vat','label'=>'VAT %']],
+        'bank_code_label' => 'SWIFT Code', 'bank_account_label' => 'IBAN / Account No.',
+    ],
+    'IN' => [
+        'name' => 'India', 'currency' => 'INR',
+        'tax_id_label' => 'GSTIN', 'tax_no_label' => 'PAN / Tax No.',
+        'business_id_label' => 'CIN / Business Reg. No.', 'tax_rate_label' => 'GST Rate %',
+        'tax_mode' => 'gst', 'tax_components' => [['key'=>'cgst','label'=>'CGST %'],['key'=>'sgst','label'=>'SGST %']],
+        'bank_code_label' => 'IFSC Code', 'bank_account_label' => 'Account No.',
+    ],
+    'PK' => [
+        'name' => 'Pakistan', 'currency' => 'PKR',
+        'tax_id_label' => 'NTN / STRN', 'tax_no_label' => 'Tax Registration No.',
+        'business_id_label' => 'Business Reg. No.', 'tax_rate_label' => 'Tax Rate %',
+        'tax_mode' => 'vat', 'tax_components' => [['key'=>'vat','label'=>'Tax %']],
+        'bank_code_label' => 'IBAN / SWIFT', 'bank_account_label' => 'Account No.',
+    ],
+    'US' => [
+        'name' => 'United States', 'currency' => 'USD',
+        'tax_id_label' => 'Sales Tax ID', 'tax_no_label' => 'EIN / Tax ID',
+        'business_id_label' => 'Business Reg. No.', 'tax_rate_label' => 'Sales Tax %',
+        'tax_mode' => 'vat', 'tax_components' => [['key'=>'vat','label'=>'Tax %']],
+        'bank_code_label' => 'Routing / SWIFT', 'bank_account_label' => 'Account No.',
+    ],
+    'GB' => [
+        'name' => 'United Kingdom', 'currency' => 'GBP',
+        'tax_id_label' => 'VAT Number', 'tax_no_label' => 'UTR / Tax Ref.',
+        'business_id_label' => 'Company Reg. No.', 'tax_rate_label' => 'VAT Rate %',
+        'tax_mode' => 'vat', 'tax_components' => [['key'=>'vat','label'=>'VAT %']],
+        'bank_code_label' => 'Sort Code / SWIFT', 'bank_account_label' => 'IBAN / Account No.',
+    ],
+    'OTHER' => [
+        'name' => 'Other / Global', 'currency' => 'USD',
+        'tax_id_label' => 'VAT / Tax ID', 'tax_no_label' => 'Tax Registration No.',
+        'business_id_label' => 'Business Registration No.', 'tax_rate_label' => 'Tax Rate %',
+        'tax_mode' => 'vat', 'tax_components' => [['key'=>'vat','label'=>'Tax %']],
+        'bank_code_label' => 'SWIFT / Bank Code', 'bank_account_label' => 'IBAN / Account No.',
+    ],
 ];

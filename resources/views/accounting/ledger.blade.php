@@ -5,7 +5,8 @@
 @php
     $debitTotal = (float) $entries->sum('debit');
     $creditTotal = (float) $entries->sum('credit');
-    $closing = $debitTotal - $creditTotal;
+    $opening = (float) ($opening ?? $account->openingSigned());
+    $closing = (float) ($closing ?? ($opening + $debitTotal - $creditTotal));
 @endphp
 
 @section('content')
@@ -22,31 +23,29 @@
     </div>
 
     <div class="row g-2 mb-3">
-        <div class="col-4">
-            <div class="card mb-0">
-                <div class="card-body py-2 px-3">
-                    <div class="text-muted small">Debit</div>
-                    <h5 class="mb-0">{{ number_format($debitTotal, 2) }}</h5>
-                </div>
-            </div>
+        <div class="col-6 col-lg-3">
+            <div class="card mb-0"><div class="card-body py-2 px-3">
+                <div class="text-muted small">Opening</div>
+                <h5 class="mb-0">{{ number_format(abs($opening), 2) }} {{ $opening >= 0 ? 'Dr' : 'Cr' }}</h5>
+            </div></div>
         </div>
-        <div class="col-4">
-            <div class="card mb-0">
-                <div class="card-body py-2 px-3">
-                    <div class="text-muted small">Credit</div>
-                    <h5 class="mb-0">{{ number_format($creditTotal, 2) }}</h5>
-                </div>
-            </div>
+        <div class="col-6 col-lg-3">
+            <div class="card mb-0"><div class="card-body py-2 px-3">
+                <div class="text-muted small">Debit</div>
+                <h5 class="mb-0">{{ number_format($debitTotal, 2) }}</h5>
+            </div></div>
         </div>
-        <div class="col-4">
-            <div class="card mb-0">
-                <div class="card-body py-2 px-3">
-                    <div class="text-muted small">Closing Balance</div>
-                    <h5 class="mb-0 text-primary">
-                        {{ number_format(abs($closing), 2) }} {{ $closing >= 0 ? 'Dr' : 'Cr' }}
-                    </h5>
-                </div>
-            </div>
+        <div class="col-6 col-lg-3">
+            <div class="card mb-0"><div class="card-body py-2 px-3">
+                <div class="text-muted small">Credit</div>
+                <h5 class="mb-0">{{ number_format($creditTotal, 2) }}</h5>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card mb-0"><div class="card-body py-2 px-3">
+                <div class="text-muted small">Closing Balance</div>
+                <h5 class="mb-0 text-primary">{{ number_format(abs($closing), 2) }} {{ $closing >= 0 ? 'Dr' : 'Cr' }}</h5>
+            </div></div>
         </div>
     </div>
 

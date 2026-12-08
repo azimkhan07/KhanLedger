@@ -17,6 +17,7 @@
 - [x] Balance Sheet report
 - [x] Fresh admin seeder (`admin@khanledger.com` / `admin123`)
 - [x] Globalize forms (country-based tax/registration labels & fields, default country/currency in settings)
+- [x] Country-wise tax/bank labels (SA VAT+SWIFT, IN GST CGST+SGST+IFSC etc.) on forms/prints
 
 ## In Progress
 - [ ] Party/customer-supplier ledgers

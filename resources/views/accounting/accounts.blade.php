@@ -74,6 +74,17 @@
                                 <input type="text" class="form-control form-control-sm" name="org_id"
                                     value="{{ auth()->user()->preferences['org_id'] ?? '' }}">
                             </div>
+                            <div class="col-6">
+                                <label class="form-label">Opening Balance</label>
+                                <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="opening_balance" value="0">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Opening Side</label>
+                                <select class="form-select form-select-sm" name="opening_balance_type">
+                                    <option value="Dr">Dr</option>
+                                    <option value="Cr">Cr</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">

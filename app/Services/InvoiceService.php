@@ -43,6 +43,7 @@ class InvoiceService
                 'vat_number' => $customer->tax_reg_number ?? '',
                 'tax_reg_number' => $customer->tax_reg_number ?? '',
                 'org_id' => $order->org_id ?? '',
+                'country_code' => $order->country_code ?? ($customer->country_code ?? ''),
                 'bank_name' => $bank->bank_name ?? '',
                 'account_number' => $bank->account_number ?? '',
                 'iban' => $bank->iban ?? '',

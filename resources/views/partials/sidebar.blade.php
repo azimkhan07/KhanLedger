@@ -75,12 +75,6 @@
                         <span>{{ __('ui.payment') }}</span></a>
                 </li>
                 @endif
-                @if($u && \App\Support\Access::can($u,'notifications'))
-                <li class="{{ request()->routeIs('notifications.*') ? 'active' : '' }}">
-                    <a href="{{ route('notifications.index') }}"><i data-feather="bell"></i>
-                        <span>{{ __('ui.notifications') }}</span></a>
-                </li>
-                @endif
                 @if($u && $u->isSuperAdmin())
                 <li class="{{ request()->routeIs('settings.users.*') ? 'active' : '' }}">
                     <a href="{{ route('settings.users.index') }}"><i data-feather="shield"></i>
