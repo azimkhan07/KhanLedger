@@ -52,6 +52,16 @@
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
+                                    <label>Default Country</label>
+                                    <select name="country_code" id="default_country_code" class="form-control">
+                                        @foreach(($countries ?? []) as $code => $cfg)
+                                            <option value="{{ $code }}" data-currency="{{ $cfg['currency'] }}" {{ old('country_code', $preferences['country_code'] ?? 'OTHER') === $code ? 'selected' : '' }}>{{ $cfg['name'] }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
                                     <label>{{ __('ui.default_org') }}</label>
                                     <input type="text" name="org_id" class="form-control"
                                         value="{{ old('org_id', $preferences['org_id'] ?? '') }}">
@@ -60,7 +70,7 @@
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>{{ __('ui.default_currency') }}</label>
-                                    <input type="text" name="currency" class="form-control"
+                                    <input type="text" name="currency" id="default_currency" class="form-control"
                                         value="{{ old('currency', $preferences['currency'] ?? '') }}">
                                 </div>
                             </div>
@@ -86,3 +96,20 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+$(function(){
+  function syncCurrency(){
+    const opt = $('#default_country_code').find('option:selected');
+    const cur = opt.data('currency');
+    if(cur && !$('#default_currency').val()) { $('#default_currency').val(cur); }
+  }
+  $('#default_country_code').on('change', function(){
+    const cur = $(this).find('option:selected').data('currency');
+    if(cur) $('#default_currency').val(cur);
+  });
+  syncCurrency();
+});
+</script>
+@endpush

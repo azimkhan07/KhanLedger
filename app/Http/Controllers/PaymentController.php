@@ -29,8 +29,10 @@ class PaymentController extends Controller
             ->orderBy('invoice_number')
             ->get();
         $preferences = auth()->user()->preferences ?? [];
+        $countries = \App\Support\CountryConfig::all();
+        $selectedCountry = old('country_code', $preferences['country_code'] ?? 'OTHER');
 
-        return view('payment.create', compact('invoices', 'preferences'));
+        return view('payment.create', compact('invoices', 'preferences', 'countries', 'selectedCountry'));
     }
 
     public function store(Request $request)
@@ -46,6 +48,7 @@ class PaymentController extends Controller
             'vat_number' => ['nullable', 'string', 'max:50'],
             'tax_reg_number' => ['nullable', 'string', 'max:50'],
             'org_id' => ['nullable', 'string', 'max:50'],
+            'country_code' => ['nullable', 'string', 'max:10'],
             'invoice_number' => ['nullable', 'string', 'max:50'],
             'extended_price' => ['nullable', 'string', 'max:50'],
             'vat_rate' => ['nullable', 'string', 'max:50'],
@@ -64,6 +67,7 @@ class PaymentController extends Controller
             'vat_number' => $data['vat_number'] ?? '',
             'tax_reg_number' => $data['tax_reg_number'] ?? '',
             'org_id' => $data['org_id'] ?? '',
+            'country_code' => $data['country_code'] ?? '',
             'invoice_number' => $data['invoice_number'] ?? '',
             'extended_price' => $data['extended_price'] ?? '',
             'vat_rate' => $data['vat_rate'] ?? '',

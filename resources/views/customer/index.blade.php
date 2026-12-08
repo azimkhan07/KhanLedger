@@ -40,8 +40,8 @@
                                     <th>Sales Person</th>
                                     <th>Payment Term</th>
                                     <th>Tax Rate</th>
-                                    <th>Tax Reg. No.</th>
-                                    <th>CR No.</th>
+                                    <th>Tax / VAT ID</th>
+                                    <th>Business Reg. No.</th>
                                     <th>ORG ID</th>
                                 </tr>
                             </thead>

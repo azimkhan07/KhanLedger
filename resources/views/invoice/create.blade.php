@@ -42,6 +42,16 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
+                                    <label>Country</label>
+                                    <select class="form-control form-control-sm" name="country_code" id="country_code">
+                                        @foreach(($countries ?? []) as $code => $cfg)
+                                            <option value="{{ $code }}" data-tax-id="{{ $cfg['tax_id_label'] }}" data-tax-no="{{ $cfg['tax_no_label'] }}" data-tax-rate="{{ $cfg['tax_rate_label'] }}" data-currency="{{ $cfg['currency'] }}" {{ ($selectedCountry ?? 'OTHER') === $code ? 'selected' : '' }}>{{ $cfg['name'] }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
                                     <label>Invoice Date</label>
                                     <input type="date" class="form-control form-control-sm" name="invoice_date"
                                         value="{{ old('invoice_date', date('Y-m-d')) }}" />
@@ -102,14 +112,14 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>VAT Number</label>
-                                    <input type="text" class="form-control form-control-sm" name="vat_number"
+                                    <label id="lbl_tax_id">VAT / Tax ID</label>
+                                    <input type="text" class="form-control form-control-sm" name="vat_number" id="vat_number"
                                         value="{{ old('vat_number') }}" />
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Tax Registration Number</label>
+                                    <label id="lbl_tax_reg">Tax Registration No.</label>
                                     <input type="text" class="form-control form-control-sm" name="tax_reg_number"
                                         id="tax_reg_number" value="{{ old('tax_reg_number') }}" />
                                 </div>
@@ -251,6 +261,14 @@
 @push('scripts')
     <script>
         $(function() {
+            function applyCountryLabels() {
+                const opt = $('#country_code').find('option:selected');
+                $('#lbl_tax_id').text(opt.data('tax-id') || 'VAT / Tax ID');
+                $('#lbl_tax_reg').text(opt.data('tax-no') || 'Tax Registration No.');
+            }
+            $('#country_code').on('change', applyCountryLabels);
+            applyCountryLabels();
+
             const num = function(value) {
                 return parseFloat(String(value || '').replace(/,/g, '')) || 0;
             };

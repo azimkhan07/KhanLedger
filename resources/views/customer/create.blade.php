@@ -37,6 +37,16 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
+                                    <label>Country <span class="text-danger">*</span></label>
+                                    <select class="form-control form-control-sm" name="country_code" id="country_code">
+                                        @foreach($countries as $code => $cfg)
+                                            <option value="{{ $code }}" data-tax-id="{{ $cfg['tax_id_label'] }}" data-tax-no="{{ $cfg['tax_no_label'] }}" data-business-id="{{ $cfg['business_id_label'] }}" data-tax-rate="{{ $cfg['tax_rate_label'] }}" data-currency="{{ $cfg['currency'] }}" {{ $selectedCountry === $code ? 'selected' : '' }}>{{ $cfg['name'] }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
                                     <label>Organization ID <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control form-control-sm" name="org_id"
                                         value="{{ old('org_id', $preferences['org_id'] ?? '') }}" />
@@ -93,21 +103,21 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Tax Rate <span class="text-danger">*</span></label>
+                                    <label id="lbl_tax_rate">Tax Rate % <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control form-control-sm" name="tax_rate"
                                         value="{{ old('tax_rate') }}" />
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Tax Registration Number <span class="text-danger">*</span></label>
+                                    <label id="lbl_tax_reg">Tax Registration No. <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control form-control-sm" name="tax_reg_number"
                                         value="{{ old('tax_reg_number') }}" />
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>CR Number <span class="text-danger">*</span></label>
+                                    <label id="lbl_business_id">Business Registration No. <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control form-control-sm" name="cr_number"
                                         value="{{ old('cr_number') }}" />
                                 </div>
@@ -233,6 +243,15 @@
 @push('scripts')
     <script>
         $(function() {
+            function applyCountryLabels() {
+                const opt = $('#country_code').find('option:selected');
+                $('#lbl_tax_reg').html((opt.data('tax-no') || 'Tax Registration No.') + ' <span class="text-danger">*</span>');
+                $('#lbl_business_id').html((opt.data('business-id') || 'Business Registration No.') + ' <span class="text-danger">*</span>');
+                $('#lbl_tax_rate').html((opt.data('tax-rate') || 'Tax Rate %') + ' <span class="text-danger">*</span>');
+            }
+            $('#country_code').on('change', applyCountryLabels);
+            applyCountryLabels();
+
             let siteIndex = 1;
 
             $('#add-site-button').on('click', function() {

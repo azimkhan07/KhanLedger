@@ -18,4 +18,9 @@ class CustMaster extends Model
     {
         return $this->hasMany(CustomerSite::class, 'customer_id', 'customer_id');
     }
+
+    public function countryConfig(): array
+    {
+        return \App\Support\CountryConfig::get($this->country_code ?? '');
+    }
 }

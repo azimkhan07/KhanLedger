@@ -35,8 +35,10 @@ class InvoiceController extends Controller
         $customers = CustMaster::orderBy('customer_name')->get();
         $banks = BankDetail::orderBy('bank_name')->get();
         $preferences = auth()->user()->preferences ?? [];
+        $countries = \App\Support\CountryConfig::all();
+        $selectedCountry = old('country_code', $preferences['country_code'] ?? 'OTHER');
 
-        return view('invoice.create', compact('customers', 'banks', 'preferences'));
+        return view('invoice.create', compact('customers', 'banks', 'preferences', 'countries', 'selectedCountry'));
     }
 
     public function store(Request $request)
@@ -52,6 +54,7 @@ class InvoiceController extends Controller
             'vat_number' => ['nullable', 'string', 'max:500'],
             'tax_reg_number' => ['nullable', 'string', 'max:500'],
             'org_id' => ['nullable', 'string', 'max:500'],
+            'country_code' => ['nullable', 'string', 'max:10'],
             'bank_name' => ['nullable', 'string', 'max:500'],
             'account_number' => ['nullable', 'string', 'max:500'],
             'iban' => ['nullable', 'string', 'max:500'],
@@ -70,6 +73,7 @@ class InvoiceController extends Controller
                 'vat_number' => $data['vat_number'] ?? '',
                 'tax_reg_number' => $data['tax_reg_number'] ?? '',
                 'org_id' => $data['org_id'] ?? '',
+                'country_code' => $data['country_code'] ?? '',
                 'bank_name' => $data['bank_name'] ?? '',
                 'account_number' => $data['account_number'] ?? '',
                 'iban' => $data['iban'] ?? '',

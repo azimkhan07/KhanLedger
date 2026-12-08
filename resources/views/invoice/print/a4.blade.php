@@ -230,8 +230,9 @@
                 <h3>Bill To</h3>
                 <p><strong>{{ $invoice->customer_name ?: '-' }}</strong></p>
                 <p>Customer No: {{ $invoice->customer_number ?: '-' }}</p>
-                <p>VAT No: {{ $invoice->vat_number ?: '-' }}</p>
-                <p>Tax Reg No: {{ $invoice->tax_reg_number ?: '-' }}</p>
+                @php($ic = \App\Support\CountryConfig::get($invoice->country_code ?? ''))
+                <p>{{ $ic['tax_id_label'] }}: {{ $invoice->vat_number ?: '-' }}</p>
+                <p>{{ $ic['tax_no_label'] }}: {{ $invoice->tax_reg_number ?: '-' }}</p>
             </div>
             <div class="info-box">
                 <h3>Payment</h3>
@@ -280,7 +281,7 @@
                 <td class="num">{{ $currency }} {{ $money($extendedTotal) }}</td>
             </tr>
             <tr>
-                <td>VAT</td>
+                <td>Tax</td>
                 <td class="num">{{ $currency }} {{ $money($vatTotal) }}</td>
             </tr>
             <tr class="grand">

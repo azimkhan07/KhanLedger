@@ -206,7 +206,7 @@
                 <td class="num">{{ $money($extendedTotal) }}</td>
             </tr>
             <tr>
-                <td>VAT</td>
+                <td>Tax</td>
                 <td class="num">{{ $money($vatTotal) }}</td>
             </tr>
             <tr class="grand">

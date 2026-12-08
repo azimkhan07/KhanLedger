@@ -110,16 +110,17 @@
                                     value="{{ $invoice->payment_term }}" readonly />
                             </div>
                         </div>
+                        @php($ic = \App\Support\CountryConfig::get($invoice->country_code ?? ''))
                         <div class="col-md-4">
                             <div class="form-group">
-                                <label>VAT Number </label>
+                                <label>{{ $ic['tax_id_label'] }}</label>
                                 <input type="text" class="form-control form-control-sm"
                                     value="{{ $invoice->vat_number }}" readonly />
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
-                                <label>Tax Registration Number </label>
+                                <label>{{ $ic['tax_no_label'] }}</label>
                                 <input type="text" class="form-control form-control-sm"
                                     value="{{ $invoice->tax_reg_number }}" readonly />
                             </div>

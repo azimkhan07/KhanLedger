@@ -89,9 +89,10 @@
                         </div>
                     </div>
                     <div class="row" style="margin-top: -10px;">
+                        @php($cc = \App\Support\CountryConfig::get($customer->country_code ?? ''))
                         <div class="col-md-3">
                             <div class="form-group">
-                                <label>Customer CR No. </label>
+                                <label>{{ $cc['business_id_label'] }}</label>
                                 <input type="text" class="form-control form-control-sm"
                                     value="{{ $customer->cr_number }}" readonly />
                             </div>
@@ -105,14 +106,14 @@
                         </div>
                         <div class="col-md-3">
                             <div class="form-group">
-                                <label>Tax Rate </label>
+                                <label>{{ $cc['tax_rate_label'] }}</label>
                                 <input type="text" class="form-control form-control-sm"
                                     value="{{ $customer->tax_rate }}" readonly />
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="form-group">
-                                <label>Tax Registration Number </label>
+                                <label>{{ $cc['tax_no_label'] }}</label>
                                 <input type="text" class="form-control form-control-sm"
                                     value="{{ $customer->tax_reg_number }}" readonly />
                             </div>

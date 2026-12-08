@@ -18,8 +18,10 @@ class CustomerController extends Controller
     public function create()
     {
         $preferences = auth()->user()->preferences ?? [];
+        $countries = \App\Support\CountryConfig::all();
+        $selectedCountry = old('country_code', $preferences['country_code'] ?? 'OTHER');
 
-        return view('customer.create', compact('preferences'));
+        return view('customer.create', compact('preferences', 'countries', 'selectedCountry'));
     }
 
     public function store(Request $request)
@@ -35,6 +37,7 @@ class CustomerController extends Controller
             'tax_reg_number' => ['nullable', 'string', 'max:500'],
             'cr_number' => ['nullable', 'string', 'max:30'],
             'org_id' => ['nullable', 'string', 'max:30'],
+            'country_code' => ['nullable', 'string', 'max:10'],
         ]);
 
         $now = now()->toDateString();
@@ -51,6 +54,7 @@ class CustomerController extends Controller
                 'tax_reg_number' => $data['tax_reg_number'] ?? '',
                 'cr_number' => $data['cr_number'] ?? '',
                 'org_id' => $data['org_id'] ?? '',
+                'country_code' => $data['country_code'] ?? '',
                 'creation date' => $now,
                 'created by' => 'system',
                 'updated date' => $now,
