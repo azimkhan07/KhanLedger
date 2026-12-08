@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Payments - KhanLedger')
 
@@ -35,7 +35,7 @@
                                     <th>Invoice No.</th>
                                     <th>Supplier Name</th>
                                     <th>Payment Term</th>
-                                    <th>VAT Amount</th>
+                                    <th>Tax Amount</th>
                                     <th>Total</th>
                                 </tr>
                             </thead>

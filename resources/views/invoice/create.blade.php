@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Add Invoice - KhanLedger')
 
@@ -206,8 +206,8 @@
                                         <th>Qty</th>
                                         <th>Unit Price</th>
                                         <th>Ext. Price</th>
-                                        <th>VAT Rate</th>
-                                        <th>VAT Amount</th>
+                                        <th>Tax Rate</th>
+                                        <th>Tax Amount</th>
                                         <th>Total</th>
                                         <th></th>
                                     </tr>

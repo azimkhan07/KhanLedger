@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Add Payment - KhanLedger')
 
@@ -150,14 +150,14 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>VAT Rate</label>
+                                    <label>Tax Rate</label>
                                     <input type="text" class="form-control form-control-sm" name="vat_rate"
                                         id="vat_rate" value="{{ old('vat_rate') }}" />
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>VAT Amount</label>
+                                    <label>Tax Amount</label>
                                     <input type="text" class="form-control form-control-sm" name="vat_amount"
                                         id="vat_amount" value="{{ old('vat_amount') }}" />
                                 </div>
