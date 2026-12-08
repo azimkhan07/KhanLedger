@@ -24,6 +24,12 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            if (($request->user()->status ?? 'active') !== 'active') {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return back()->withErrors(['email' => 'Your account is inactive.'])->onlyInput('email');
+            }
             $request->session()->regenerate();
 
             return redirect()

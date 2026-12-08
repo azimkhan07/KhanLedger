@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\InvoiceMaster;
 use App\Models\PaymentMaster;
+use App\Services\AccountingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -52,7 +53,7 @@ class PaymentController extends Controller
             'total' => ['nullable', 'string', 'max:50'],
         ]);
 
-        DB::table('payment_master')->insert([
+        $id = DB::table('payment_master')->insertGetId([
             'payment_number' => $data['payment_number'],
             'payment_date' => $data['payment_date'] ?? now()->toDateString(),
             'due_date' => $data['due_date'] ?? now()->toDateString(),
@@ -69,6 +70,11 @@ class PaymentController extends Controller
             'vat_amount' => $data['vat_amount'] ?? '',
             'total' => $data['total'] ?? '',
         ]);
+
+        $payment = PaymentMaster::find($id);
+        if ($payment) {
+            app(AccountingService::class)->postPaymentReceipt($payment);
+        }
 
         if ($request->expectsJson()) {
             return response()->json([

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\InvoiceMaster;
+use App\Models\PaymentMaster;
 use App\Models\Voucher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -79,6 +80,53 @@ class AccountingService
                 'org_id' => $invoice->org_id ?? '',
                 'created_by' => auth()->id(),
             ], $entries, false);
+        });
+    }
+
+    public function postPaymentReceipt($payment): ?Voucher
+    {
+        return DB::transaction(function () use ($payment) {
+            $id = (int) ($payment->payment_id ?? $payment->id ?? 0);
+            $existing = Voucher::where('reference_type', PaymentMaster::class)
+                ->where('reference_id', $id)
+                ->first();
+            if ($existing) {
+                return $existing;
+            }
+
+            $amount = round((float) ($payment->total ?? 0), 2);
+            if ($amount <= 0) {
+                return null;
+            }
+
+            $cash = $this->account('1000', 'Cash', 'asset');
+            $receivable = $this->account('1100', 'Accounts Receivable', 'asset');
+            $name = $payment->supplier_name ?? $payment->customer_name ?? 'Customer';
+            $ref = $payment->payment_number ?? ('PMT-'.$id);
+
+            return $this->createVoucher([
+                'voucher_type' => 'Receipt',
+                'voucher_date' => $payment->payment_date ?: now()->toDateString(),
+                'narration' => 'Payment receipt '.$ref.' - '.$name,
+                'reference_type' => PaymentMaster::class,
+                'reference_id' => $id,
+                'reference_no' => (string) $ref,
+                'org_id' => $payment->org_id ?? '',
+                'created_by' => auth()->id(),
+            ], [
+                [
+                    'account_id' => $cash->id,
+                    'debit' => $amount,
+                    'credit' => 0,
+                    'narration' => 'Cash/bank received',
+                ],
+                [
+                    'account_id' => $receivable->id,
+                    'debit' => 0,
+                    'credit' => $amount,
+                    'narration' => 'Receivable settled',
+                ],
+            ], false);
         });
     }
 

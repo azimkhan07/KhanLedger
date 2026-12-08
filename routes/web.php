@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Http\Controllers\AccountingController;
 use App\Http\Controllers\Api\CustomerApiController;
@@ -19,33 +19,50 @@ use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('login', [AuthController::class, 'login']);
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('logout', LogoutController::class)->name('logout');
     Route::get('language/{locale}', LanguageController::class)->name('language.switch');
-    Route::get('search', [SearchController::class, 'index'])->name('search');
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
-    Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
-    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
-    Route::post('notifications/clear', [NotificationController::class, 'clear'])->name('notifications.clear');
-    Route::get('notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
-    Route::prefix('customer')->group(function () {
+    Route::middleware('module:dashboard')->group(function () {
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('search', [SearchController::class, 'index'])->name('search')->middleware('module:dashboard');
+    });
+
+    Route::middleware('module:settings')->group(function () {
+        Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+    });
+
+    Route::middleware(['super_admin', 'module:users'])->prefix('settings')->name('settings.')->group(function () {
+        Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
+        Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
+        Route::put('users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+        Route::put('modules', [UserManagementController::class, 'updateModuleVisibility'])->name('modules.update');
+    });
+
+    Route::middleware('module:notifications')->group(function () {
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/clear', [NotificationController::class, 'clear'])->name('notifications.clear');
+        Route::get('notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
+    });
+
+    Route::middleware('module:customers')->prefix('customer')->group(function () {
         Route::get('customer_list', [CustomerController::class, 'index'])->name('customer.index');
         Route::get('customer_list/{id}', [CustomerController::class, 'show'])->name('customer.show');
         Route::get('add_customer', [CustomerController::class, 'create'])->name('customer.create');
         Route::post('add_customer', [CustomerController::class, 'store'])->name('customer.store');
     });
 
-    Route::prefix('invoice')->group(function () {
+    Route::middleware('module:invoices')->prefix('invoice')->group(function () {
         Route::get('invoice_list', [InvoiceController::class, 'index'])->name('invoice.index');
         Route::get('invoice_list/{id}', [InvoiceController::class, 'show'])->name('invoice.show');
         Route::get('add_invoice', [InvoiceController::class, 'create'])->name('invoice.create');
@@ -55,13 +72,13 @@ Route::middleware('auth')->group(function () {
         Route::get('add_payment', [InvoiceController::class, 'create'])->name('invoice.add-payment');
     });
 
-    Route::prefix('payment')->group(function () {
+    Route::middleware('module:payments')->prefix('payment')->group(function () {
         Route::get('payment_list', [PaymentController::class, 'index'])->name('payment.index');
         Route::get('add_payment', [PaymentController::class, 'create'])->name('payment.create');
         Route::post('add_payment', [PaymentController::class, 'store'])->name('payment.store');
     });
 
-    Route::prefix('salesorder')->group(function () {
+    Route::middleware('module:sales_orders')->prefix('salesorder')->group(function () {
         Route::get('sales_order_list', [SalesOrderController::class, 'index'])->name('sales-order.index');
         Route::get('sales_order_list/{id}', [SalesOrderController::class, 'show'])->name('sales-order.show');
         Route::get('add_sales_order', [SalesOrderController::class, 'create'])->name('sales-order.create');
@@ -70,10 +87,10 @@ Route::middleware('auth')->group(function () {
         Route::post('sales_order_list/{id}/cancel', [SalesOrderController::class, 'cancel'])->name('sales-order.cancel');
     });
 
-    Route::get('inventory_list', [InventoryController::class, 'index'])->name('inventory.index');
-    Route::get('return_list', [ReturnController::class, 'index'])->name('returns.index');
+    Route::get('inventory_list', [InventoryController::class, 'index'])->name('inventory.index')->middleware('module:inventory');
+    Route::get('return_list', [ReturnController::class, 'index'])->name('returns.index')->middleware('module:returns');
 
-    Route::prefix('accounting')->name('accounting.')->group(function () {
+    Route::middleware('module:accounting')->prefix('accounting')->name('accounting.')->group(function () {
         Route::get('accounts', [AccountingController::class, 'accounts'])->name('accounts');
         Route::post('accounts', [AccountingController::class, 'storeAccount'])->name('accounts.store');
         Route::get('accounts/{id}/ledger', [AccountingController::class, 'ledger'])->name('ledger');
@@ -87,31 +104,45 @@ Route::middleware('auth')->group(function () {
         Route::get('audit/download', [AccountingController::class, 'downloadAudit'])->name('audit.download');
         Route::get('trial-balance', [AccountingController::class, 'trialBalance'])->name('trial-balance');
         Route::get('day-book', [AccountingController::class, 'dayBook'])->name('day-book');
+        Route::get('profit-loss', [AccountingController::class, 'profitAndLoss'])->name('profit-loss');
+        Route::get('balance-sheet', [AccountingController::class, 'balanceSheet'])->name('balance-sheet');
     });
 
     Route::prefix('api')->group(function () {
-        Route::get('customers', [CustomerApiController::class, 'index'])->name('api.customers.index');
-        Route::post('customers', [CustomerApiController::class, 'store'])->name('api.customers.store');
-        Route::get('products', [ProductApiController::class, 'index'])->name('api.products.index');
-        Route::post('products', [ProductApiController::class, 'store'])->name('api.products.store');
-        Route::get('inventory', [InventoryApiController::class, 'index'])->name('api.inventory.index');
-        Route::post('inventory/adjust', [InventoryApiController::class, 'adjust'])->name('api.inventory.adjust');
-        Route::get('inventory/movements', [InventoryApiController::class, 'movements'])->name('api.inventory.movements');
-        Route::get('returns', [ReturnApiController::class, 'index'])->name('api.returns.index');
-        Route::post('returns', [ReturnApiController::class, 'store'])->name('api.returns.store');
-        Route::get('invoices', [InvoiceController::class, 'index'])->name('api.invoices.index');
-        Route::post('invoices', [InvoiceController::class, 'store'])->name('api.invoices.store');
-        Route::get('invoices/{id}', [InvoiceController::class, 'show'])->name('api.invoices.show');
-        Route::get('payments', [PaymentController::class, 'index'])->name('api.payments.index');
-        Route::post('payments', [PaymentController::class, 'store'])->name('api.payments.store');
-        Route::get('sales-orders', [SalesOrderController::class, 'index'])->name('api.sales-orders.index');
-        Route::post('sales-orders', [SalesOrderController::class, 'store'])->name('api.sales-orders.store');
-        Route::get('sales-orders/{id}', [SalesOrderController::class, 'show'])->name('api.sales-orders.show');
-        Route::post('sales-orders/{id}/status', [SalesOrderController::class, 'updateStatus'])->name('api.sales-orders.status');
-        Route::post('sales-orders/{id}/cancel', [SalesOrderController::class, 'cancel'])->name('api.sales-orders.cancel');
+        Route::middleware('module:customers')->group(function () {
+            Route::get('customers', [CustomerApiController::class, 'index'])->name('api.customers.index');
+            Route::post('customers', [CustomerApiController::class, 'store'])->name('api.customers.store');
+        });
+        Route::middleware('module:inventory')->group(function () {
+            Route::get('products', [ProductApiController::class, 'index'])->name('api.products.index');
+            Route::post('products', [ProductApiController::class, 'store'])->name('api.products.store');
+            Route::get('inventory', [InventoryApiController::class, 'index'])->name('api.inventory.index');
+            Route::post('inventory/adjust', [InventoryApiController::class, 'adjust'])->name('api.inventory.adjust');
+            Route::get('inventory/movements', [InventoryApiController::class, 'movements'])->name('api.inventory.movements');
+        });
+        Route::middleware('module:returns')->group(function () {
+            Route::get('returns', [ReturnApiController::class, 'index'])->name('api.returns.index');
+            Route::post('returns', [ReturnApiController::class, 'store'])->name('api.returns.store');
+        });
+        Route::middleware('module:invoices')->group(function () {
+            Route::get('invoices', [InvoiceController::class, 'index'])->name('api.invoices.index');
+            Route::post('invoices', [InvoiceController::class, 'store'])->name('api.invoices.store');
+            Route::get('invoices/{id}', [InvoiceController::class, 'show'])->name('api.invoices.show');
+        });
+        Route::middleware('module:payments')->group(function () {
+            Route::get('payments', [PaymentController::class, 'index'])->name('api.payments.index');
+            Route::post('payments', [PaymentController::class, 'store'])->name('api.payments.store');
+        });
+        Route::middleware('module:sales_orders')->group(function () {
+            Route::get('sales-orders', [SalesOrderController::class, 'index'])->name('api.sales-orders.index');
+            Route::post('sales-orders', [SalesOrderController::class, 'store'])->name('api.sales-orders.store');
+            Route::get('sales-orders/{id}', [SalesOrderController::class, 'show'])->name('api.sales-orders.show');
+            Route::post('sales-orders/{id}/status', [SalesOrderController::class, 'updateStatus'])->name('api.sales-orders.status');
+            Route::post('sales-orders/{id}/cancel', [SalesOrderController::class, 'cancel'])->name('api.sales-orders.cancel');
+        });
     });
 
-    Route::prefix('SalesOrder')->group(function () {
+    Route::prefix('SalesOrder')->middleware('module:sales_orders')->group(function () {
         Route::get('sales_order_list', [SalesOrderController::class, 'index']);
         Route::get('add_sales_order', [SalesOrderController::class, 'create']);
     });

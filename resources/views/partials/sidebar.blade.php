@@ -2,27 +2,42 @@
     <div class="sidebar-inner slimscroll">
         <div id="sidebar-menu" class="sidebar-menu">
             <ul>
+                @php($u = auth()->user())
                 <li class="menu-title"><span>{{ __('ui.main') }}</span></li>
+                @if($u && \App\Support\Access::can($u,'dashboard'))
                 <li class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
                     <a href="{{ route('dashboard') }}"><i data-feather="home"></i> <span>{{ __('ui.dashboard') }}</span></a>
                 </li>
+                @endif
+                @if($u && \App\Support\Access::can($u,'customers'))
                 <li class="{{ request()->routeIs('customer.*') ? 'active' : '' }}">
                     <a href="{{ route('customer.index') }}"><i data-feather="users"></i>
                         <span>{{ __('ui.customer') }}</span></a>
                 </li>
+                @endif
+                @if($u && \App\Support\Access::can($u,'sales_orders'))
                 <li class="{{ request()->routeIs('sales-order.*') ? 'active' : '' }}">
                     <a href="{{ route('sales-order.index') }}"><i data-feather="clipboard"></i>
                         <span>{{ __('ui.sales_order') }}</span></a>
                 </li>
+                @endif
+                @if($u && \App\Support\Access::can($u,'inventory'))
                 <li class="{{ request()->routeIs('inventory.*') ? 'active' : '' }}">
                     <a href="{{ route('inventory.index') }}"><i data-feather="package"></i>
                         <span>{{ __('ui.inventory') }}</span></a>
                 </li>
+                @endif
+                @if($u && \App\Support\Access::can($u,'returns'))
                 <li class="{{ request()->routeIs('returns.*') ? 'active' : '' }}">
                     <a href="{{ route('returns.index') }}"><i data-feather="rotate-ccw"></i>
                         <span>{{ __('ui.returns') }}</span></a>
                 </li>
+                @endif
+
+                @if($u && (\App\Support\Access::can($u,'accounting') || \App\Support\Access::can($u,'invoices') || \App\Support\Access::can($u,'payments')))
                 <li class="menu-title"><span>{{ __('ui.accounting') }}</span></li>
+                @endif
+                @if($u && \App\Support\Access::can($u,'accounting'))
                 <li class="{{ request()->routeIs('accounting.accounts', 'accounting.ledger') ? 'active' : '' }}">
                     <a href="{{ route('accounting.accounts') }}"><i data-feather="book-open"></i>
                         <span>{{ __('ui.accounts') }}</span></a>
@@ -39,18 +54,39 @@
                     <a href="{{ route('accounting.day-book') }}"><i data-feather="calendar"></i>
                         <span>Day Book</span></a>
                 </li>
+                <li class="{{ request()->routeIs('accounting.profit-loss') ? 'active' : '' }}">
+                    <a href="{{ route('accounting.profit-loss') }}"><i data-feather="trending-up"></i>
+                        <span>Profit & Loss</span></a>
+                </li>
+                <li class="{{ request()->routeIs('accounting.balance-sheet') ? 'active' : '' }}">
+                    <a href="{{ route('accounting.balance-sheet') }}"><i data-feather="layers"></i>
+                        <span>Balance Sheet</span></a>
+                </li>
+                @endif
+                @if($u && \App\Support\Access::can($u,'invoices'))
                 <li class="{{ request()->routeIs('invoice.*') ? 'active' : '' }}">
                     <a href="{{ route('invoice.index') }}"><i data-feather="file-text"></i>
                         <span>{{ __('ui.invoice') }}</span></a>
                 </li>
+                @endif
+                @if($u && \App\Support\Access::can($u,'payments'))
                 <li class="{{ request()->routeIs('payment.*') ? 'active' : '' }}">
                     <a href="{{ route('payment.index') }}"><i data-feather="dollar-sign"></i>
                         <span>{{ __('ui.payment') }}</span></a>
                 </li>
+                @endif
+                @if($u && \App\Support\Access::can($u,'notifications'))
                 <li class="{{ request()->routeIs('notifications.*') ? 'active' : '' }}">
                     <a href="{{ route('notifications.index') }}"><i data-feather="bell"></i>
                         <span>{{ __('ui.notifications') }}</span></a>
                 </li>
+                @endif
+                @if($u && $u->isSuperAdmin())
+                <li class="{{ request()->routeIs('settings.users.*') ? 'active' : '' }}">
+                    <a href="{{ route('settings.users.index') }}"><i data-feather="shield"></i>
+                        <span>Users & Access</span></a>
+                </li>
+                @endif
                 <li>
                     <a href="{{ route('logout') }}"><i data-feather="power"></i> <span>{{ __('ui.logout') }}</span></a>
                 </li>

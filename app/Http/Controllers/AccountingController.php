@@ -336,4 +336,85 @@ class AccountingController extends Controller
 
         return view('accounting.day-book', compact('vouchers', 'totals', 'from', 'to'));
     }
+
+    public function profitAndLoss(Request $request)
+    {
+        $from = $request->query('from');
+        $to = $request->query('to');
+
+        $accounts = Account::whereIn('type', ['income', 'expense'])
+            ->withSum(['entries as debit_total' => function ($q) use ($from, $to) {
+                $q->whereHas('voucher', function ($vq) use ($from, $to) {
+                    $vq->when($from, fn ($x) => $x->whereDate('voucher_date', '>=', $from))
+                       ->when($to, fn ($x) => $x->whereDate('voucher_date', '<=', $to));
+                });
+            }], 'debit')
+            ->withSum(['entries as credit_total' => function ($q) use ($from, $to) {
+                $q->whereHas('voucher', function ($vq) use ($from, $to) {
+                    $vq->when($from, fn ($x) => $x->whereDate('voucher_date', '>=', $from))
+                       ->when($to, fn ($x) => $x->whereDate('voucher_date', '<=', $to));
+                });
+            }], 'credit')
+            ->orderBy('code')
+            ->get();
+
+        $income = $accounts->where('type', 'income')->map(function ($a) {
+            $a->amount = round((float) $a->credit_total - (float) $a->debit_total, 2);
+            return $a;
+        });
+        $expenses = $accounts->where('type', 'expense')->map(function ($a) {
+            $a->amount = round((float) $a->debit_total - (float) $a->credit_total, 2);
+            return $a;
+        });
+
+        $totalIncome = round((float) $income->sum('amount'), 2);
+        $totalExpense = round((float) $expenses->sum('amount'), 2);
+        $netProfit = round($totalIncome - $totalExpense, 2);
+
+        if ($request->expectsJson()) {
+            return response()->json(compact('income', 'expenses', 'totalIncome', 'totalExpense', 'netProfit'));
+        }
+
+        return view('accounting.profit-loss', compact('income', 'expenses', 'totalIncome', 'totalExpense', 'netProfit', 'from', 'to'));
+    }
+
+    public function balanceSheet(Request $request)
+    {
+        $asOf = $request->query('as_of');
+
+        $accounts = Account::whereIn('type', ['asset', 'liability', 'equity', 'income', 'expense'])
+            ->withSum(['entries as debit_total' => function ($q) use ($asOf) {
+                $q->whereHas('voucher', fn ($vq) => $vq->when($asOf, fn ($x) => $x->whereDate('voucher_date', '<=', $asOf)));
+            }], 'debit')
+            ->withSum(['entries as credit_total' => function ($q) use ($asOf) {
+                $q->whereHas('voucher', fn ($vq) => $vq->when($asOf, fn ($x) => $x->whereDate('voucher_date', '<=', $asOf)));
+            }], 'credit')
+            ->orderBy('code')
+            ->get();
+
+        $mapBalance = function ($a, $normalDebit) {
+            $debit = (float) $a->debit_total;
+            $credit = (float) $a->credit_total;
+            $a->amount = round($normalDebit ? ($debit - $credit) : ($credit - $debit), 2);
+            return $a;
+        };
+
+        $assets = $accounts->where('type', 'asset')->map(fn ($a) => $mapBalance($a, true));
+        $liabilities = $accounts->where('type', 'liability')->map(fn ($a) => $mapBalance($a, false));
+        $equity = $accounts->where('type', 'equity')->map(fn ($a) => $mapBalance($a, false));
+
+        $incomeTotal = round((float) $accounts->where('type', 'income')->sum(fn ($a) => (float) $a->credit_total - (float) $a->debit_total), 2);
+        $expenseTotal = round((float) $accounts->where('type', 'expense')->sum(fn ($a) => (float) $a->debit_total - (float) $a->credit_total), 2);
+        $retainedEarnings = round($incomeTotal - $expenseTotal, 2);
+
+        $totalAssets = round((float) $assets->sum('amount'), 2);
+        $totalLiabilities = round((float) $liabilities->sum('amount'), 2);
+        $totalEquity = round((float) $equity->sum('amount') + $retainedEarnings, 2);
+
+        if ($request->expectsJson()) {
+            return response()->json(compact('assets', 'liabilities', 'equity', 'retainedEarnings', 'totalAssets', 'totalLiabilities', 'totalEquity'));
+        }
+
+        return view('accounting.balance-sheet', compact('assets', 'liabilities', 'equity', 'retainedEarnings', 'totalAssets', 'totalLiabilities', 'totalEquity', 'asOf'));
+    }
 }

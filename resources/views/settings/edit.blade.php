@@ -8,6 +8,11 @@
             <div class="col">
                 <h3 class="page-title">{{ __('ui.settings') }}</h3>
             </div>
+            @if(auth()->user()?->isSuperAdmin())
+            <div class="col-auto">
+                <a href="{{ route('settings.users.index') }}" class="btn btn-outline-primary btn-sm">Users & Access</a>
+            </div>
+            @endif
         </div>
     </div>
 
