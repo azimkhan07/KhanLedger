@@ -7,6 +7,7 @@ use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\SalesOrderHeader;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class InventoryService
@@ -71,7 +72,7 @@ class InventoryService
                 'org_id' => $inventory->org_id ?: $orgId,
             ]);
 
-            return InventoryMovement::create([
+            $movement = InventoryMovement::create([
                 'product_id' => $productId,
                 'type' => $type,
                 'quantity_before' => $quantityBefore,
@@ -87,6 +88,9 @@ class InventoryService
                 'user_id' => $userId,
                 'org_id' => $orgId,
             ]);
+
+            $this->maybeNotifyLowStock($inventory->fresh() ?? $inventory, $quantityBefore, $quantityAfter);
+            return $movement;
         });
     }
 
@@ -183,5 +187,28 @@ class InventoryService
                 'org_id' => $orgId ?: $product->org_id,
             ]
         );
+    }
+
+    private function maybeNotifyLowStock(Inventory $inventory, int $before, int $after): void
+    {
+        $min = (int) ($inventory->min_stock ?? 0);
+        if ($min <= 0) return;
+        $crossedLow = $after <= $min && $before > $min;
+        $crossedOut = $after <= 0 && $before > 0;
+        if (!$crossedLow && !$crossedOut) return;
+        try {
+            $product = Product::find($inventory->product_id);
+            $name = $product ? ($product->item_code.' - '.$product->item_desc) : ('Product #'.$inventory->product_id);
+            $subject = $crossedOut ? 'Stock Out Alert' : 'Low Stock Alert';
+            $msg = $name.' stock is '.($crossedOut ? 'OUT' : 'LOW').". Qty: {$after} (Min: {$min}).";
+            app(\App\Services\NotificationService::class)->notifyUsers('inventory.low_stock', $subject, $msg, [
+                'icon' => 'alert-triangle',
+                'url' => route('inventory.index'),
+                'ref_type' => Inventory::class,
+                'ref_id' => $inventory->id,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Low stock notify failed: '.$e->getMessage());
+        }
     }
 }

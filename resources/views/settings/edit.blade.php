@@ -10,6 +10,7 @@
             </div>
             @if(auth()->user()?->isSuperAdmin())
             <div class="col-auto">
+                <a href="{{ route('settings.errors') }}" class="btn btn-outline-danger btn-sm me-1">System Errors</a>
                 <a href="{{ route('settings.users.index') }}" class="btn btn-outline-primary btn-sm">Users & Access</a>
             </div>
             @endif
@@ -30,13 +31,28 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('settings.update') }}">
+                    <form method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
 
                         <h6>{{ __('ui.preferences') }}</h6>
                         <hr>
                         <div class="row">
+                            @if(auth()->user()?->isSuperAdmin())
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>App / Company Name</label>
+                                    <input type="text" name="app_name" class="form-control" value="{{ old('app_name', \App\Models\AppSetting::getValue('app_name', config('app.name'))) }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Logo</label>
+                                    <input type="file" name="app_logo" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+                                    <small class="text-muted">Super admin can change branding for delivery.</small>
+                                </div>
+                            </div>
+                            @endif
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>{{ __('ui.language') }}</label>
@@ -58,6 +74,7 @@
                                             <option value="{{ $code }}" data-currency="{{ $cfg['currency'] }}" {{ old('country_code', $preferences['country_code'] ?? 'OTHER') === $code ? 'selected' : '' }}>{{ $cfg['name'] }}</option>
                                         @endforeach
                                     </select>
+                                    <small class="text-muted">Only admin-allowed active countries appear here.</small>
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -93,6 +110,80 @@
                     </form>
                 </div>
             </div>
+
+            @if(auth()->user()?->isSuperAdmin())
+            <div class="card mt-3">
+                <div class="card-header"><h5 class="card-title mb-0">Country Setup (Admin)</h5></div>
+                <div class="card-body">
+                    <p class="text-muted small">Active countries only will show in forms/dropdowns. Staff will see only active countries allowed by admin.</p>
+                    <form method="POST" action="{{ route('settings.countries.active') }}" class="mb-3">
+                        @csrf
+                        @method('PUT')
+                        <div class="row">
+                            @foreach(($allCountries ?? []) as $code => $cfg)
+                                <div class="col-md-4 col-6 mb-2">
+                                    <label class="d-flex align-items-center gap-2 mb-0">
+                                        <input type="checkbox" name="active_countries[]" value="{{ $code }}" {{ in_array($code, $activeCodes ?? []) ? 'checked' : '' }}>
+                                        <img src="{{ asset('assets/img/flags/'.($cfg['flag'] ?? strtolower($code).'.png')) }}" alt="" style="width:20px;height:14px;object-fit:cover;border:1px solid #ddd" onerror="this.style.display='none'">
+                                        <span>{{ $cfg['name'] }} <small class="text-muted">({{ $code }})</small></span>
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+                        <button class="btn btn-sm btn-primary mt-2">Save Active Countries</button>
+                    </form>
+
+                    <hr>
+                    <h6>Add / Update Country</h6>
+                    <form method="POST" action="{{ route('settings.countries.store') }}" enctype="multipart/form-data">
+                        @csrf
+                        <div class="row g-2">
+                            <div class="col-md-2"><label class="form-label">Code</label><input name="code" class="form-control form-control-sm" placeholder="IN" required></div>
+                            <div class="col-md-3"><label class="form-label">Country Name</label><input name="name" class="form-control form-control-sm" placeholder="India" required></div>
+                            <div class="col-md-2"><label class="form-label">Currency</label><input name="currency" class="form-control form-control-sm" placeholder="INR"></div>
+                            <div class="col-md-2"><label class="form-label">Tax Mode</label>
+                                <select name="tax_mode" class="form-select form-select-sm"><option value="vat">VAT</option><option value="gst">GST (CGST+SGST)</option></select>
+                            </div>
+                            <div class="col-md-3"><label class="form-label">Flag (png/jpg)</label><input type="file" name="flag_file" class="form-control form-control-sm" accept=".png,.jpg,.jpeg,.webp"></div>
+                            <div class="col-md-3"><label class="form-label">Tax ID Label</label><input name="tax_id_label" class="form-control form-control-sm" placeholder="GSTIN / VAT No."></div>
+                            <div class="col-md-3"><label class="form-label">Tax Reg No Label</label><input name="tax_no_label" class="form-control form-control-sm" placeholder="PAN / Tax No."></div>
+                            <div class="col-md-3"><label class="form-label">Business ID Label</label><input name="business_id_label" class="form-control form-control-sm" placeholder="CIN / CR No."></div>
+                            <div class="col-md-3"><label class="form-label">Tax Rate Label</label><input name="tax_rate_label" class="form-control form-control-sm" placeholder="GST/VAT %"></div>
+                            <div class="col-md-3"><label class="form-label">Bank Code Label</label><input name="bank_code_label" class="form-control form-control-sm" placeholder="IFSC / SWIFT"></div>
+                            <div class="col-md-3"><label class="form-label">Account Label</label><input name="bank_account_label" class="form-control form-control-sm" placeholder="Account / IBAN"></div>
+                            <div class="col-md-2 d-flex align-items-end"><button class="btn btn-sm btn-outline-primary w-100">Save Country</button></div>
+                        </div>
+                    </form>
+
+                    @if(!empty($allCountries))
+                    <div class="table-responsive mt-3">
+                        <table class="table table-sm mb-0"><thead><tr><th>Flag</th><th>Code</th><th>Name</th><th>Currency</th><th>Tax</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach($allCountries as $code => $cfg)
+                            @php($isActive = in_array($code, $activeCodes ?? []))
+                            <tr>
+                                <td><img src="{{ asset('assets/img/flags/'.($cfg['flag'] ?? strtolower($code).'.png')) }}" style="width:22px;height:14px;object-fit:cover;border:1px solid #ddd" onerror="this.style.display='none'"></td>
+                                <td>{{ $code }}</td>
+                                <td>{{ $cfg['name'] }}</td>
+                                <td>{{ $cfg['currency'] ?? '' }}</td>
+                                <td>{{ strtoupper($cfg['tax_mode'] ?? 'vat') }}</td>
+                                <td>{!! $isActive ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Hidden</span>' !!}</td>
+                                <td>
+                                    @if(!in_array($code, array_keys(config('countries',[]))) || in_array($code, array_keys(\App\Support\CountryConfig::custom())))
+                                        <form method="POST" action="{{ route('settings.countries.destroy', $code) }}" onsubmit="return confirm('Remove custom country?')">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-sm btn-outline-danger">Remove</button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody></table>
+                    </div>
+                    @endif
+                </div>
+            </div>
+            @endif
         </div>
     </div>
 @endsection

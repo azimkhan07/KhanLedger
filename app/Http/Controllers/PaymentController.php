@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\InvoiceMaster;
 use App\Models\PaymentMaster;
 use App\Services\AccountingService;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PaymentController extends Controller
 {
+    public function __construct(private NotificationService $notifier) {}
     public function index(Request $request)
     {
         $payments = PaymentMaster::orderByDesc('payment_id')->get();
@@ -29,7 +31,7 @@ class PaymentController extends Controller
             ->orderBy('invoice_number')
             ->get();
         $preferences = auth()->user()->preferences ?? [];
-        $countries = \App\Support\CountryConfig::all();
+        $countries = \App\Support\CountryConfig::optionsFor(auth()->user());
         $selectedCountry = old('country_code', $preferences['country_code'] ?? 'OTHER');
 
         return view('payment.create', compact('invoices', 'preferences', 'countries', 'selectedCountry'));
@@ -78,6 +80,9 @@ class PaymentController extends Controller
         $payment = PaymentMaster::find($id);
         if ($payment) {
             app(AccountingService::class)->postPaymentReceipt($payment);
+            $this->notifier->notifyUsers('payment.received', 'Payment Received', 'Payment '.$payment->payment_number.' received ('.($payment->total ?? 0).').', [
+                'url' => route('payment.index'), 'icon' => 'dollar-sign', 'ref_type' => PaymentMaster::class, 'ref_id' => $payment->payment_id,
+            ]);
         }
 
         if ($request->expectsJson()) {

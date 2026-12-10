@@ -7,12 +7,13 @@ use App\Models\CustMaster;
 use App\Models\InvoiceMaster;
 use App\Models\Voucher;
 use App\Services\AccountingService;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class InvoiceController extends Controller
 {
-    public function __construct(private AccountingService $accounting)
+    public function __construct(private AccountingService $accounting, private NotificationService $notifier)
     {
     }
 
@@ -35,7 +36,7 @@ class InvoiceController extends Controller
         $customers = CustMaster::orderBy('customer_name')->get();
         $banks = BankDetail::orderBy('bank_name')->get();
         $preferences = auth()->user()->preferences ?? [];
-        $countries = \App\Support\CountryConfig::all();
+        $countries = \App\Support\CountryConfig::optionsFor(auth()->user());
         $selectedCountry = old('country_code', $preferences['country_code'] ?? 'OTHER');
 
         return view('invoice.create', compact('customers', 'banks', 'preferences', 'countries', 'selectedCountry'));
@@ -104,6 +105,9 @@ class InvoiceController extends Controller
         });
 
         $this->accounting->postSalesInvoice($invoice);
+        $this->notifier->notifyUsers('invoice.created', 'Invoice Created', 'Invoice '.$invoice->invoice_number.' created for '.($invoice->customer_name ?? 'customer').'.', [
+            'url' => route('invoice.show', $invoice->invoice_id), 'icon' => 'file-text', 'ref_type' => InvoiceMaster::class, 'ref_id' => $invoice->invoice_id,
+        ]);
 
         if ($request->expectsJson()) {
             return response()->json([

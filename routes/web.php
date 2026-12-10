@@ -19,6 +19,7 @@ use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,6 +40,11 @@ Route::middleware('auth')->group(function () {
     Route::middleware('module:settings')->group(function () {
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+        Route::put('settings/countries/active', [SettingsController::class, 'updateCountries'])->name('settings.countries.active')->middleware('super_admin');
+        Route::post('settings/countries', [SettingsController::class, 'storeCountry'])->name('settings.countries.store')->middleware('super_admin');
+        Route::delete('settings/countries/{code}', [SettingsController::class, 'deleteCountry'])->name('settings.countries.destroy')->middleware('super_admin');
+        Route::get('settings/system-errors', [SystemHealthController::class, 'errors'])->name('settings.errors')->middleware('super_admin');
+        Route::post('settings/system-errors/clear', [SystemHealthController::class, 'clearErrors'])->name('settings.errors.clear')->middleware('super_admin');
     });
 
     Route::middleware(['super_admin', 'module:users'])->prefix('settings')->name('settings.')->group(function () {

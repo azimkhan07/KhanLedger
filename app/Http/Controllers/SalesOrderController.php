@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\CustomerSite;
 use App\Models\Product;
 use App\Models\SalesOrderHeader;
+use App\Services\NotificationService;
 use App\Services\SalesOrderService;
+use App\Support\CountryConfig;
 use Illuminate\Http\Request;
 
 class SalesOrderController extends Controller
 {
-    public function __construct(private SalesOrderService $salesOrders)
+    public function __construct(private SalesOrderService $salesOrders, private NotificationService $notifier)
     {
     }
 
@@ -43,8 +45,8 @@ class SalesOrderController extends Controller
         $preferences = auth()->user()->preferences ?? [];
         $nextSocNumber = ((int) SalesOrderHeader::max('soc_number')) + 1;
         $statuses = ['Pending', 'Confirmed', 'Processing', 'Completed'];
-        $countries = CountryConfig::all();
-        $selectedCountry = $preferences['default_country'] ?? 'OTHER';
+        $countries = CountryConfig::optionsFor(auth()->user());
+        $selectedCountry = $preferences['country_code'] ?? ($preferences['default_country'] ?? 'OTHER');
 
         return view('sales_order.create', compact('sites', 'productOptions', 'preferences', 'nextSocNumber', 'statuses', 'countries', 'selectedCountry'));
     }
@@ -78,6 +80,9 @@ class SalesOrderController extends Controller
         ]);
 
         $order = $this->salesOrders->create($data, (array) $request->input('lines', []), auth()->id());
+        $this->notifier->notifyUsers('sales_order.created', 'Sales Order Created', 'Sales order '.$order->soc_number.' created for '.($order->customer_name ?? 'customer').'.', [
+            'url' => route('sales-order.show', $order->soc_header_id), 'icon' => 'clipboard', 'ref_type' => SalesOrderHeader::class, 'ref_id' => $order->soc_header_id,
+        ]);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -100,6 +105,9 @@ class SalesOrderController extends Controller
 
         $order = $this->salesOrders->updateStatus((int) $id, $data['status']);
         $invoice = $order->invoice;
+        $this->notifier->notifyUsers('sales_order.status', 'Sales Order Status Updated', 'Sales order '.$order->soc_number.' status: '.$order->status.'.'.($invoice ? ' Invoice '.$invoice->invoice_number.' created.' : ''), [
+            'url' => route('sales-order.show', $order->soc_header_id), 'icon' => 'refresh-cw', 'ref_type' => SalesOrderHeader::class, 'ref_id' => $order->soc_header_id,
+        ]);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -133,6 +141,9 @@ class SalesOrderController extends Controller
         ]);
 
         $order = $this->salesOrders->cancel($this->salesOrders->find((int) $id), $data['reason'] ?? null, auth()->id());
+        $this->notifier->notifyUsers('sales_order.cancelled', 'Sales Order Cancelled', 'Sales order '.$order->soc_number.' cancelled. Stock restored.', [
+            'url' => route('sales-order.show', $order->soc_header_id), 'icon' => 'x-circle', 'ref_type' => SalesOrderHeader::class, 'ref_id' => $order->soc_header_id,
+        ]);
 
         if ($request->expectsJson()) {
             return response()->json([

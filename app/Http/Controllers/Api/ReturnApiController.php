@@ -8,12 +8,13 @@ use App\Models\Product;
 use App\Models\ReturnHeader;
 use App\Models\SalesOrderHeader;
 use App\Services\InventoryService;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ReturnApiController extends Controller
 {
-    public function __construct(private InventoryService $inventory)
+    public function __construct(private InventoryService $inventory, private NotificationService $notifier)
     {
     }
 
@@ -151,6 +152,10 @@ class ReturnApiController extends Controller
 
             return ReturnHeader::with('items')->findOrFail($returnId);
         });
+
+        $this->notifier->notifyUsers('return.created', 'Return Created', 'Return '.$return->return_number.' recorded ('.$return->status.').', [
+            'url' => route('returns.index'), 'icon' => 'rotate-ccw', 'ref_type' => ReturnHeader::class, 'ref_id' => $return->id,
+        ]);
 
         return response()->json([
             'message' => 'Return '.$return->return_number.' saved. Inventory updated.',

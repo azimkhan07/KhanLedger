@@ -18,7 +18,7 @@ class CustomerController extends Controller
     public function create()
     {
         $preferences = auth()->user()->preferences ?? [];
-        $countries = \App\Support\CountryConfig::all();
+        $countries = \App\Support\CountryConfig::optionsFor(auth()->user());
         $selectedCountry = old('country_code', $preferences['country_code'] ?? 'OTHER');
 
         return view('customer.create', compact('preferences', 'countries', 'selectedCountry'));

@@ -10,16 +10,22 @@
         'de' => ['label' => __('ui.german'), 'flag' => 'de'],
     ];
     $currentLanguage = $languages[$locale] ?? $languages['en'];
+    $appName = \App\Models\AppSetting::getValue('app_name', config('app.name', 'KhanLedger'));
+    $appLogo = \App\Models\AppSetting::getValue('app_logo', 'assets/img/logo.png');
+    $navCountries = \App\Support\CountryConfig::active();
+    $selectedCountryCode = strtoupper($currentUser?->preferences['country_code'] ?? 'SA');
+    $selectedCountry = $navCountries[$selectedCountryCode] ?? ($navCountries['IN'] ?? reset($navCountries));
+    $selectedCountryCode = $selectedCountry['code'] ?? $selectedCountryCode;
 @endphp
 
 <div class="header">
 
     <div class="header-left">
         <a href="{{ route('dashboard') }}" class="logo">
-            <img src="{{ asset('assets/img/logo.png') }}" alt="Logo">
+            <img src="{{ asset($appLogo) }}" alt="{{ $appName }}" onerror="this.src='{{ asset('assets/img/logo.png') }}'">
         </a>
         <a href="{{ route('dashboard') }}" class="logo logo-small">
-            <img src="{{ asset('assets/img/logo-small.png') }}" alt="Logo" width="30" height="30">
+            <img src="{{ asset('assets/img/logo-small.png') }}" alt="{{ $appName }}" width="30" height="30">
         </a>
     </div>
 
@@ -44,6 +50,21 @@
 
 
     <ul class="nav nav-tabs user-menu">
+
+        <li class="nav-item dropdown has-arrow flag-nav">
+            <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button" title="Country">
+                <img src="{{ asset('assets/img/flags/'.($selectedCountry['flag'] ?? strtolower($selectedCountryCode).'.png')) }}" alt="" height="20" onerror="this.style.display='none'">
+                <span>{{ $selectedCountry['name'] ?? $selectedCountryCode }}</span>
+            </a>
+            <div class="dropdown-menu dropdown-menu-right">
+                @foreach ($navCountries as $code => $country)
+                    <a href="{{ route('settings.edit') }}#country-{{ $code }}" class="dropdown-item {{ strtoupper($selectedCountryCode) === strtoupper($code) ? 'active' : '' }}">
+                        <img src="{{ asset('assets/img/flags/'.($country['flag'] ?? strtolower($code).'.png')) }}" alt="" height="16" onerror="this.style.display='none'">
+                        {{ $country['name'] }}
+                    </a>
+                @endforeach
+            </div>
+        </li>
 
         <li class="nav-item dropdown has-arrow flag-nav">
             <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button">
