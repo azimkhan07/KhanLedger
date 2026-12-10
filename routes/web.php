@@ -19,6 +19,7 @@ use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
@@ -66,6 +67,13 @@ Route::middleware('auth')->group(function () {
         Route::get('customer_list/{id}', [CustomerController::class, 'show'])->name('customer.show');
         Route::get('add_customer', [CustomerController::class, 'create'])->name('customer.create');
         Route::post('add_customer', [CustomerController::class, 'store'])->name('customer.store');
+    });
+
+    Route::middleware('module:customers')->prefix('supplier')->group(function () {
+        Route::get('supplier_list', [SupplierController::class, 'index'])->name('supplier.index');
+        Route::get('supplier_list/{id}', [SupplierController::class, 'show'])->name('supplier.show');
+        Route::get('add_supplier', [SupplierController::class, 'create'])->name('supplier.create');
+        Route::post('add_supplier', [SupplierController::class, 'store'])->name('supplier.store');
     });
 
     Route::middleware('module:invoices')->prefix('invoice')->group(function () {

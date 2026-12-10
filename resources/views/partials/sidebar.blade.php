@@ -14,6 +14,10 @@
                     <a href="{{ route('customer.index') }}"><i data-feather="users"></i>
                         <span>{{ __('ui.customer') }}</span></a>
                 </li>
+                <li class="{{ request()->routeIs('supplier.*') ? 'active' : '' }}">
+                    <a href="{{ route('supplier.index') }}"><i data-feather="truck"></i>
+                        <span>Suppliers</span></a>
+                </li>
                 @endif
                 @if($u && \App\Support\Access::can($u,'sales_orders'))
                 <li class="{{ request()->routeIs('sales-order.*') ? 'active' : '' }}">
