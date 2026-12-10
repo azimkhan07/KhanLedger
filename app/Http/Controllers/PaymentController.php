@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\InvoiceMaster;
 use App\Models\PaymentMaster;
+use App\Models\SupplierMaster;
 use App\Services\AccountingService;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
@@ -30,11 +31,12 @@ class PaymentController extends Controller
             ->withSum('lines as grand_total', 'total')
             ->orderBy('invoice_number')
             ->get();
+        $suppliers = SupplierMaster::orderBy('supplier_name')->get();
         $preferences = auth()->user()->preferences ?? [];
         $countries = \App\Support\CountryConfig::optionsFor(auth()->user());
         $selectedCountry = old('country_code', $preferences['country_code'] ?? 'OTHER');
 
-        return view('payment.create', compact('invoices', 'preferences', 'countries', 'selectedCountry'));
+        return view('payment.create', compact('invoices', 'suppliers', 'preferences', 'countries', 'selectedCountry'));
     }
 
     public function store(Request $request)

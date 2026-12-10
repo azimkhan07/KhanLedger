@@ -133,8 +133,18 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label id="lbl_party_name">Customer/Supplier Name</label>
-                                    <input type="text" class="form-control form-control-sm" name="supplier_name"
-                                        id="supplier_name" value="{{ old('supplier_name') }}" />
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" class="form-control form-control-sm" name="supplier_name"
+                                            id="supplier_name" value="{{ old('supplier_name') }}" />
+                                        <div class="input-group-append receipt-only-hide">
+                                            <select class="form-control form-control-sm" id="supplier-select" style="max-width:220px">
+                                                <option value="">Pick supplier</option>
+                                                @foreach(($suppliers ?? []) as $s)
+                                                    <option value="{{ $s->supplier_name }}" data-number="{{ $s->supplier_number }}" data-term="{{ $s->payment_term }}" data-tax="{{ $s->tax_reg_number }}">{{ $s->supplier_name }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                             <div class="col-md-3">
@@ -221,11 +231,20 @@
             function syncType() {
                 const isReceipt = $('#payment_type').val() !== 'payment';
                 $('.receipt-only').toggle(isReceipt);
+                $('.receipt-only-hide').toggle(!isReceipt);
                 $('#lbl_party_name').text(isReceipt ? 'Customer Name' : 'Supplier Name');
                 $('#lbl_party_no').text(isReceipt ? 'Customer No.' : 'Supplier No.');
             }
             $('#country_code').on('change', applyCountryLabels);
             $('#payment_type').on('change', syncType);
+            $('#supplier-select').on('change', function(){
+                const o=$(this).find('option:selected');
+                if(!o.val()) return;
+                $('#supplier_name').val(o.val());
+                $('#supplier_number').val(o.data('number')||'');
+                $('#payment_term').val(o.data('term')||'');
+                $('#tax_reg_number').val(o.data('tax')||'');
+            });
             applyCountryLabels();
             syncType();
 
