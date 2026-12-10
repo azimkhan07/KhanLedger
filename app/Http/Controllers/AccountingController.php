@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Account;
+use App\Models\CustMaster;
+use App\Models\InvoiceMaster;
+use App\Models\PaymentMaster;
 use App\Models\Voucher;
 use App\Models\VoucherEntry;
 use App\Services\AccountingService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AccountingController extends Controller
 {
@@ -443,5 +447,208 @@ class AccountingController extends Controller
         }
 
         return view('accounting.balance-sheet', compact('assets', 'liabilities', 'equity', 'retainedEarnings', 'totalAssets', 'totalLiabilities', 'totalEquity', 'asOf'));
+    }
+
+    public function partyLedger(Request $request)
+    {
+        $type = $request->query('type', 'customer');
+        $party = $request->query('party');
+        $from = $request->query('from');
+        $to = $request->query('to');
+
+        $customers = CustMaster::orderBy('customer_name')->get(['customer_id', 'customer_name', 'customer_number']);
+        $suppliers = PaymentMaster::query()
+            ->select('supplier_name')
+            ->whereNotNull('supplier_name')
+            ->where('supplier_name', '!=', '')
+            ->distinct()
+            ->orderBy('supplier_name')
+            ->pluck('supplier_name');
+
+        $rows = collect();
+        $opening = 0.0;
+        $closing = 0.0;
+
+        if ($type === 'supplier') {
+            $query = PaymentMaster::query()->when($party, fn ($q) => $q->where('supplier_name', $party));
+            if ($party && $from) {
+                $before = (clone $query)->whereDate('payment_date', '<', $from)->get();
+                $opening = round((float) $before->sum(fn ($p) => (float) $p->total), 2);
+            }
+            $payments = (clone $query)
+                ->when($from, fn ($q) => $q->whereDate('payment_date', '>=', $from))
+                ->when($to, fn ($q) => $q->whereDate('payment_date', '<=', $to))
+                ->orderBy('payment_date')->orderBy('payment_id')->get();
+
+            $running = $opening;
+            foreach ($payments as $p) {
+                $debit = round((float) ($p->total ?? 0), 2); // paid to supplier
+                $running = round($running + $debit, 2);
+                $rows->push([
+                    'date' => $p->payment_date,
+                    'ref' => $p->payment_number ?: ('PMT-'.$p->payment_id),
+                    'description' => 'Payment'.($p->invoice_number ? ' for '.$p->invoice_number : ''),
+                    'debit' => $debit,
+                    'credit' => 0.0,
+                    'balance' => $running,
+                ]);
+            }
+            $closing = round($running, 2);
+        } else {
+            $customer = $customers->firstWhere('customer_name', $party) ?: $customers->firstWhere('customer_number', $party);
+            $customerName = $customer->customer_name ?? $party;
+            $invoiceQuery = InvoiceMaster::query()->when($party, function ($q) use ($party, $customer) {
+                $q->where('customer_name', $party);
+                if ($customer && $customer->customer_number) $q->orWhere('customer_number', $customer->customer_number);
+            });
+            $invoiceIds = (clone $invoiceQuery)->pluck('invoice_id');
+            $invoiceNumbers = (clone $invoiceQuery)->pluck('invoice_number')->filter();
+
+            $paymentQuery = PaymentMaster::query()->where(function ($q) use ($party, $invoiceNumbers) {
+                if ($party) $q->where('supplier_name', $party);
+                if ($invoiceNumbers->isNotEmpty()) {
+                    $party ? $q->orWhereIn('invoice_number', $invoiceNumbers) : $q->whereIn('invoice_number', $invoiceNumbers);
+                }
+            });
+
+            $invoiceTotals = DB::table('invoice_line')
+                ->select('invoice_id', DB::raw('SUM(CAST(total AS DECIMAL(15,2))) as total'))
+                ->groupBy('invoice_id');
+
+            $invoicesAll = (clone $invoiceQuery)->leftJoinSub($invoiceTotals, 'tot', fn ($j) => $j->on('tot.invoice_id', '=', 'invoice_master.invoice_id'))
+                ->select('invoice_master.*', DB::raw('COALESCE(tot.total,0) as grand_total'))->get();
+            $paymentsAll = (clone $paymentQuery)->get();
+
+            if ($party && $from) {
+                $invBefore = $invoicesAll->filter(fn ($i) => $i->invoice_date && $i->invoice_date < $from)->sum(fn ($i) => (float) $i->grand_total);
+                $payBefore = $paymentsAll->filter(fn ($p) => $p->payment_date && $p->payment_date < $from)->sum(fn ($p) => (float) $p->total);
+                $opening = round($invBefore - $payBefore, 2);
+            }
+
+            $tx = collect();
+            foreach ($invoicesAll as $inv) {
+                if ($from && $inv->invoice_date && $inv->invoice_date < $from) continue;
+                if ($to && $inv->invoice_date && $inv->invoice_date > $to) continue;
+                $tx->push([
+                    'date' => $inv->invoice_date,
+                    'ref' => $inv->invoice_number ?: ('INV-'.$inv->invoice_id),
+                    'description' => 'Sales invoice',
+                    'debit' => round((float) $inv->grand_total, 2),
+                    'credit' => 0.0,
+                ]);
+            }
+            foreach ($paymentsAll as $p) {
+                if ($from && $p->payment_date && $p->payment_date < $from) continue;
+                if ($to && $p->payment_date && $p->payment_date > $to) continue;
+                $tx->push([
+                    'date' => $p->payment_date,
+                    'ref' => $p->payment_number ?: ('PMT-'.$p->payment_id),
+                    'description' => 'Receipt'.($p->invoice_number ? ' for '.$p->invoice_number : ''),
+                    'debit' => 0.0,
+                    'credit' => round((float) ($p->total ?? 0), 2),
+                ]);
+            }
+            $tx = $tx->sortBy(fn ($r) => ($r['date'] ?? '').'|'.($r['ref'] ?? ''))->values();
+            $running = $opening;
+            foreach ($tx as $r) {
+                $running = round($running + $r['debit'] - $r['credit'], 2);
+                $r['balance'] = $running;
+                $rows->push($r);
+            }
+            $closing = round($running, 2);
+            $party = $customerName ?: $party;
+        }
+
+        return view('accounting.party-ledger', compact('type', 'party', 'from', 'to', 'customers', 'suppliers', 'rows', 'opening', 'closing'));
+    }
+
+    public function cashBook(Request $request)
+    {
+        $from = $request->query('from');
+        $to = $request->query('to');
+
+        $accounts = Account::where('status', 'active')
+            ->where(function ($q) {
+                $q->where('type', 'asset')
+                  ->where(function ($q2) {
+                      $q2->where('name', 'like', '%cash%')
+                         ->orWhere('name', 'like', '%bank%')
+                         ->orWhere('code', '1000');
+                  });
+            })
+            ->orderBy('code')->get();
+
+        $accountIds = $accounts->pluck('id');
+
+        $opening = 0.0;
+        foreach ($accounts as $a) {
+            $open = (float) $a->openingSigned();
+            if ($from) {
+                $before = VoucherEntry::where('account_id', $a->id)
+                    ->whereHas('voucher', fn ($vq) => $vq->whereDate('voucher_date', '<', $from))
+                    ->selectRaw('COALESCE(SUM(debit),0) as d, COALESCE(SUM(credit),0) as c')->first();
+                $open += (float) ($before->d ?? 0) - (float) ($before->c ?? 0);
+            }
+            $opening += $open;
+        }
+
+        $entries = VoucherEntry::with(['voucher', 'account'])
+            ->whereIn('account_id', $accountIds)
+            ->whereHas('voucher', function ($vq) use ($from, $to) {
+                $vq->when($from, fn ($x) => $x->whereDate('voucher_date', '>=', $from))
+                   ->when($to, fn ($x) => $x->whereDate('voucher_date', '<=', $to));
+            })
+            ->join('vouchers', 'vouchers.id', '=', 'voucher_entries.voucher_id')
+            ->orderBy('vouchers.voucher_date')->orderBy('vouchers.id')
+            ->select('voucher_entries.*')->get();
+
+        $running = round($opening, 2);
+        $entries->each(function ($e) use (&$running) {
+            $running = round($running + (float) $e->debit - (float) $e->credit, 2);
+            $e->running_balance = $running;
+        });
+
+        $totals = [
+            'debit' => round((float) $entries->sum('debit'), 2),
+            'credit' => round((float) $entries->sum('credit'), 2),
+            'closing' => round($running, 2),
+            'opening' => round($opening, 2),
+        ];
+
+        return view('accounting.cash-book', compact('accounts', 'entries', 'totals', 'from', 'to'));
+    }
+
+    public function taxReport(Request $request)
+    {
+        $from = $request->query('from');
+        $to = $request->query('to');
+
+        $rows = DB::table('invoice_line')
+            ->join('invoice_master', 'invoice_master.invoice_id', '=', 'invoice_line.invoice_id')
+            ->when($from, fn ($q) => $q->whereDate('invoice_master.invoice_date', '>=', $from))
+            ->when($to, fn ($q) => $q->whereDate('invoice_master.invoice_date', '<=', $to))
+            ->selectRaw("COALESCE(NULLIF(invoice_master.country_code,''),'OTHER') as country_code")
+            ->selectRaw("COALESCE(NULLIF(invoice_line.vat_rate,''),'0') as tax_rate")
+            ->selectRaw("COUNT(DISTINCT invoice_master.invoice_id) as invoices")
+            ->selectRaw("SUM(CAST(invoice_line.extended_price AS DECIMAL(15,2))) as taxable_amount")
+            ->selectRaw("SUM(CAST(invoice_line.vat_amount AS DECIMAL(15,2))) as tax_amount")
+            ->selectRaw("SUM(CAST(invoice_line.total AS DECIMAL(15,2))) as gross_amount")
+            ->groupBy('country_code', 'tax_rate')
+            ->orderBy('country_code')
+            ->orderBy('tax_rate')
+            ->get()
+            ->map(function ($r) {
+                $r->country_name = \App\Support\CountryConfig::get($r->country_code)['name'] ?? $r->country_code;
+                $r->tax_label = \App\Support\CountryConfig::label($r->country_code, 'tax_rate_label');
+                return $r;
+            });
+
+        $totals = [
+            'taxable' => round((float) $rows->sum('taxable_amount'), 2),
+            'tax' => round((float) $rows->sum('tax_amount'), 2),
+            'gross' => round((float) $rows->sum('gross_amount'), 2),
+        ];
+
+        return view('accounting.tax-report', compact('rows', 'totals', 'from', 'to'));
     }
 }

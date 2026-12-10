@@ -20,16 +20,9 @@
 - [x] Country-wise tax/bank labels (SA VAT+SWIFT, IN GST CGST+SGST+IFSC etc.) on forms/prints
 
 ## In Progress
-- [ ] Party/customer-supplier ledgers
-- [ ] Bank/cash book
-- [ ] Tax report (country-configurable)
+- [ ] Full receipt/payment flows linked to vouchers/parties (partial: payment receipt auto-posting done)
 
 ## Pending (Next)
-- [ ] Party/customer-supplier ledgers
-- [ ] Opening/closing balances
-- [ ] Bank/cash book
-- [ ] Tax report (country-configurable)
-- [ ] Full receipt/payment flows linked to vouchers/parties
 - [ ] Purchase/GRN/vendor bills/payments
 - [ ] Quotation -> SO -> delivery flow improvements
 - [ ] Credit/debit notes
@@ -39,3 +32,10 @@
 - [ ] Full roles/permissions matrix
 - [ ] Backups/security hardening/QA
 - [ ] Confirm access model for true multi-vendor/shop data separation (currently single deployment with super-admin visibility control)
+- [ ] Party ledger: richer drill-down/statement export (current version basic)
+
+## Completed (This Batch)
+- [x] Party/customer-supplier ledgers (basic statement with opening/closing)
+- [x] Bank/cash book (cash/bank accounts, running balance)
+- [x] Tax report (country/rate-wise from invoices)
+- [x] Opening/closing balances in accounts + ledger/report calculations

@@ -62,6 +62,18 @@
                     <a href="{{ route('accounting.balance-sheet') }}"><i data-feather="layers"></i>
                         <span>Balance Sheet</span></a>
                 </li>
+                <li class="{{ request()->routeIs('accounting.party-ledger') ? 'active' : '' }}">
+                    <a href="{{ route('accounting.party-ledger') }}"><i data-feather="user-check"></i>
+                        <span>Party Ledger</span></a>
+                </li>
+                <li class="{{ request()->routeIs('accounting.cash-book') ? 'active' : '' }}">
+                    <a href="{{ route('accounting.cash-book') }}"><i data-feather="book"></i>
+                        <span>Cash / Bank Book</span></a>
+                </li>
+                <li class="{{ request()->routeIs('accounting.tax-report') ? 'active' : '' }}">
+                    <a href="{{ route('accounting.tax-report') }}"><i data-feather="percent"></i>
+                        <span>Tax Report</span></a>
+                </li>
                 @endif
                 @if($u && \App\Support\Access::can($u,'invoices'))
                 <li class="{{ request()->routeIs('invoice.*') ? 'active' : '' }}">

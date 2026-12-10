@@ -106,6 +106,9 @@ Route::middleware('auth')->group(function () {
         Route::get('day-book', [AccountingController::class, 'dayBook'])->name('day-book');
         Route::get('profit-loss', [AccountingController::class, 'profitAndLoss'])->name('profit-loss');
         Route::get('balance-sheet', [AccountingController::class, 'balanceSheet'])->name('balance-sheet');
+        Route::get('party-ledger', [AccountingController::class, 'partyLedger'])->name('party-ledger');
+        Route::get('cash-book', [AccountingController::class, 'cashBook'])->name('cash-book');
+        Route::get('tax-report', [AccountingController::class, 'taxReport'])->name('tax-report');
     });
 
     Route::prefix('api')->group(function () {
