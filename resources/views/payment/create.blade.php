@@ -35,9 +35,35 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
+                                    <label>Type <span class="text-danger">*</span></label>
+                                    <select class="form-control form-control-sm" name="payment_type" id="payment_type">
+                                        <option value="receipt" {{ old('payment_type','receipt')==='receipt'?'selected':'' }}>Receipt In (from Customer)</option>
+                                        <option value="payment" {{ old('payment_type')==='payment'?'selected':'' }}>Payment Out (to Supplier)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
                                     <label>Payment Number <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control form-control-sm" name="payment_number"
                                         value="{{ old('payment_number') }}" required />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Payment Date</label>
+                                    <input type="date" class="form-control form-control-sm" name="payment_date"
+                                        value="{{ old('payment_date', date('Y-m-d')) }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Method</label>
+                                    <select class="form-control form-control-sm" name="payment_method">
+                                        @foreach(['Cash','Bank Transfer','Cheque','Card','UPI','Other'] as $m)
+                                            <option value="{{ $m }}" {{ old('payment_method')===$m?'selected':'' }}>{{ $m }}</option>
+                                        @endforeach
+                                    </select>
                                 </div>
                             </div>
                             <div class="col-md-3">
@@ -58,13 +84,6 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Payment Date</label>
-                                    <input type="date" class="form-control form-control-sm" name="payment_date"
-                                        value="{{ old('payment_date', date('Y-m-d')) }}" />
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="form-group">
                                     <label>Due Date</label>
                                     <input type="date" class="form-control form-control-sm" name="due_date"
                                         value="{{ old('due_date', date('Y-m-d')) }}" />
@@ -72,14 +91,14 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>PO Number</label>
+                                    <label>PO / Ref No.</label>
                                     <input type="text" class="form-control form-control-sm" name="po_no"
                                         value="{{ old('po_no') }}" />
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6 receipt-only">
                                 <div class="form-group">
-                                    <label>Invoice</label>
+                                    <label>Invoice (for receipt)</label>
                                     <select class="form-control form-control-sm" id="invoice-select">
                                         <option value="">Select Invoice</option>
                                         @foreach ($invoices as $invoice)
@@ -97,7 +116,7 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-3 receipt-only">
                                 <div class="form-group">
                                     <label>Invoice Number</label>
                                     <input type="text" class="form-control form-control-sm" name="invoice_number"
@@ -106,14 +125,14 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Supplier Number</label>
+                                    <label id="lbl_party_no">Customer/Supplier No.</label>
                                     <input type="text" class="form-control form-control-sm" name="supplier_number"
                                         id="supplier_number" value="{{ old('supplier_number') }}" />
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label>Supplier Name</label>
+                                    <label id="lbl_party_name">Customer/Supplier Name</label>
                                     <input type="text" class="form-control form-control-sm" name="supplier_name"
                                         id="supplier_name" value="{{ old('supplier_name') }}" />
                                 </div>
@@ -175,6 +194,12 @@
                                         id="total" value="{{ old('total') }}" />
                                 </div>
                             </div>
+                            <div class="col-md-9">
+                                <div class="form-group">
+                                    <label>Note</label>
+                                    <input type="text" class="form-control form-control-sm" name="note" value="{{ old('note') }}" placeholder="Optional note / reference" />
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -193,8 +218,16 @@
                 $('#lbl_tax_rate').text((opt.data('tax-rate') || 'Tax Rate %'));
                 $('#lbl_tax_amount').text((opt.data('tax-mode') === 'gst') ? 'GST Amount' : 'Tax Amount');
             }
+            function syncType() {
+                const isReceipt = $('#payment_type').val() !== 'payment';
+                $('.receipt-only').toggle(isReceipt);
+                $('#lbl_party_name').text(isReceipt ? 'Customer Name' : 'Supplier Name');
+                $('#lbl_party_no').text(isReceipt ? 'Customer No.' : 'Supplier No.');
+            }
             $('#country_code').on('change', applyCountryLabels);
+            $('#payment_type').on('change', syncType);
             applyCountryLabels();
+            syncType();
 
             $('#invoice-select').on('change', function() {
                 const opt = $(this).find('option:selected');
