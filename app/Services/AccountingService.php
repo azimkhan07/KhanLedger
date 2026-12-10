@@ -85,6 +85,11 @@ class AccountingService
 
     public function postPaymentReceipt($payment): ?Voucher
     {
+        return $this->postPaymentVoucher($payment);
+    }
+
+    public function postPaymentVoucher($payment): ?Voucher
+    {
         return DB::transaction(function () use ($payment) {
             $id = (int) ($payment->payment_id ?? $payment->id ?? 0);
             $existing = Voucher::where('reference_type', PaymentMaster::class)
@@ -99,15 +104,45 @@ class AccountingService
                 return null;
             }
 
+            $type = strtolower((string) ($payment->payment_type ?? 'receipt')); // receipt|payment
             $cash = $this->account('1000', 'Cash', 'asset');
             $receivable = $this->account('1100', 'Accounts Receivable', 'asset');
-            $name = $payment->supplier_name ?? $payment->customer_name ?? 'Customer';
+            $payable = $this->account('2000', 'Accounts Payable', 'liability');
+            $name = $payment->supplier_name ?? $payment->customer_name ?? ($type === 'payment' ? 'Supplier' : 'Customer');
             $ref = $payment->payment_number ?? ('PMT-'.$id);
 
+            if ($type === 'payment') {
+                // Payment out to supplier: Dr Payable, Cr Cash
+                return $this->createVoucher([
+                    'voucher_type' => 'Payment',
+                    'voucher_date' => $payment->payment_date ?: now()->toDateString(),
+                    'narration' => 'Payment '.$ref.' - '.$name,
+                    'reference_type' => PaymentMaster::class,
+                    'reference_id' => $id,
+                    'reference_no' => (string) $ref,
+                    'org_id' => $payment->org_id ?? '',
+                    'created_by' => auth()->id(),
+                ], [
+                    [
+                        'account_id' => $payable->id,
+                        'debit' => $amount,
+                        'credit' => 0,
+                        'narration' => 'Payable settled',
+                    ],
+                    [
+                        'account_id' => $cash->id,
+                        'debit' => 0,
+                        'credit' => $amount,
+                        'narration' => 'Cash/bank paid',
+                    ],
+                ], false);
+            }
+
+            // Receipt in from customer: Dr Cash, Cr Receivable
             return $this->createVoucher([
                 'voucher_type' => 'Receipt',
                 'voucher_date' => $payment->payment_date ?: now()->toDateString(),
-                'narration' => 'Payment receipt '.$ref.' - '.$name,
+                'narration' => 'Receipt '.$ref.' - '.$name,
                 'reference_type' => PaymentMaster::class,
                 'reference_id' => $id,
                 'reference_no' => (string) $ref,
