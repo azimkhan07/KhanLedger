@@ -41,11 +41,15 @@ Route::middleware('auth')->group(function () {
     Route::middleware('module:settings')->group(function () {
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
-        Route::put('settings/countries/active', [SettingsController::class, 'updateCountries'])->name('settings.countries.active')->middleware('super_admin');
-        Route::post('settings/countries', [SettingsController::class, 'storeCountry'])->name('settings.countries.store')->middleware('super_admin');
-        Route::delete('settings/countries/{code}', [SettingsController::class, 'deleteCountry'])->name('settings.countries.destroy')->middleware('super_admin');
-        Route::get('settings/system-errors', [SystemHealthController::class, 'errors'])->name('settings.errors')->middleware('super_admin');
-        Route::post('settings/system-errors/clear', [SystemHealthController::class, 'clearErrors'])->name('settings.errors.clear')->middleware('super_admin');
+        Route::middleware('super_admin')->group(function () {
+            Route::put('settings/countries/active', [SettingsController::class, 'updateCountries'])->name('settings.countries.active');
+            Route::post('settings/countries', [SettingsController::class, 'storeCountry'])->name('settings.countries.store');
+            Route::delete('settings/countries/{code}', [SettingsController::class, 'deleteCountry'])->name('settings.countries.destroy');
+            Route::get('settings/errors', [SystemHealthController::class, 'errors'])->name('settings.errors');
+            Route::post('settings/errors/clear', [SystemHealthController::class, 'clearErrors'])->name('settings.errors.clear');
+            Route::get('settings/audit-logs', [SystemHealthController::class, 'auditLogs'])->name('settings.audit');
+            Route::get('settings/backup/config', [SystemHealthController::class, 'backupConfig'])->name('settings.config.backup');
+        });
     });
 
     Route::middleware(['super_admin', 'module:users'])->prefix('settings')->name('settings.')->group(function () {
