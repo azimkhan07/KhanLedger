@@ -15,7 +15,29 @@ class VendorBillController extends Controller
 
     public function index()
     {
-        $bills = Schema::hasTable('vendor_bills') ? VendorBill::orderByDesc('id')->get() : collect();
+        $bills = collect();
+        if (Schema::hasTable('vendor_bills')) {
+            $bills = VendorBill::orderByDesc('id')->get();
+            $payments = Schema::hasTable('payment_master')
+                ? \App\Models\PaymentMaster::query()->get()
+                : collect();
+            $bills->transform(function ($b) use ($payments) {
+                $paid = (float) $payments->filter(function ($p) use ($b) {
+                    $type = ($p->payment_type ?? 'receipt');
+                    $sameRef = ($p->po_no ?? '') === $b->bill_number;
+                    $sameSupplier = trim((string)($p->supplier_name ?? '')) !== '' && trim((string)$p->supplier_name) === trim((string)$b->supplier_name);
+                    return $type === 'payment' && ($sameRef || ($sameSupplier && ($p->po_no ?? '') === $b->bill_number));
+                })->sum(fn($p)=> (float)($p->total ?? 0));
+                // fallback: also count payments by ref only
+                if ($paid <= 0) {
+                    $paid = (float) $payments->filter(fn($p)=>($p->payment_type ?? 'receipt')==='payment' && ($p->po_no ?? '') === $b->bill_number)->sum(fn($p)=>(float)($p->total ?? 0));
+                }
+                $b->paid_amount = round($paid,2);
+                $b->balance_amount = round(max(0, (float)$b->total - $paid),2);
+                $b->payment_status = $paid <= 0 ? 'unpaid' : ($paid + 0.01 >= (float)$b->total ? 'paid' : 'partial');
+                return $b;
+            });
+        }
         return view('accounting.bills.index', compact('bills'));
     }
 

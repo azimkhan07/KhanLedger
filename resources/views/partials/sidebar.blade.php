@@ -92,6 +92,10 @@
                     <a href="{{ route('invoice.index') }}"><i data-feather="file-text"></i>
                         <span>{{ __('ui.invoice') }}</span></a>
                 </li>
+                <li class="{{ request()->routeIs('invoice.approvals') || request()->routeIs('invoice.approval') ? 'active' : '' }}">
+                    <a href="{{ route('invoice.approvals') }}"><i data-feather="check-circle"></i>
+                        <span>Approvals</span></a>
+                </li>
                 @endif
                 @if($u && \App\Support\Access::can($u,'payments'))
                 <li class="{{ request()->routeIs('payment.*') ? 'active' : '' }}">

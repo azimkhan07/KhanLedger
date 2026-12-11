@@ -38,7 +38,7 @@
                                     <th>Customer No.</th>
                                     <th>Customer Name</th>
                                     <th>Tax Total</th>
-                                    <th>Actions</th>
+                                    <th>Status</th><th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -51,6 +51,7 @@
                                         <td>{{ $invoice->customer_number }}</td>
                                         <td>{{ $invoice->customer_name }}</td>
                                         <td>{{ $invoice->tax_total }}</td>
+                                        <td>@php $st=$invoice->approval_status ?? 'pending'; @endphp <span class="badge {{ $st==='approved'?'bg-success-light':($st==='rejected'?'bg-danger-light':'bg-warning-light') }}">{{ ucfirst($st) }}</span></td>
                                         <td class="table-actions">
                                             <a href="{{ route('invoice.print.a4', $invoice->invoice_id) }}" target="_blank"
                                                 class="btn btn-sm btn-outline-primary" title="Print A4">

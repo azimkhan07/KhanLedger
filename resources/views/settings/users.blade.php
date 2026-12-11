@@ -41,7 +41,7 @@
                 @csrf
                 <div class="col-md-3 form-group"><label>Name</label><input name="name" class="form-control" required></div>
                 <div class="col-md-3 form-group"><label>Email</label><input name="email" type="email" class="form-control" required></div>
-                <div class="col-md-2 form-group"><label>Role</label><select name="role" class="form-control"><option value="shop_owner">Shop Owner</option><option value="super_admin">Super Admin</option></select></div>
+                <div class="col-md-2 form-group"><label>Role</label><select name="role" class="form-control"><option value="shop_owner">Shop Owner</option><option value="staff">Staff</option><option value="super_admin">Super Admin</option></select></div>
                 <div class="col-md-2 form-group"><label>Status</label><select name="status" class="form-control"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
                 <div class="col-md-2 form-group"><label>Password</label><input name="password" type="password" class="form-control" required></div>
                 <div class="col-md-2 form-group"><label>Confirm</label><input name="password_confirmation" type="password" class="form-control" required></div>
@@ -67,6 +67,7 @@
                                     @method('PUT')
                                     <select name="role" class="form-control form-control-sm mb-1">
                                         <option value="shop_owner" {{ $u->role==='shop_owner' ? 'selected' : '' }}>Shop Owner</option>
+                                        <option value="staff" {{ $u->role==='staff' ? 'selected' : '' }}>Staff</option>
                                         <option value="super_admin" {{ $u->isSuperAdmin() ? 'selected' : '' }}>Super Admin</option>
                                     </select>
                             </td>

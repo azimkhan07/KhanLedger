@@ -20,6 +20,7 @@ class InvoiceController extends Controller
     public function index(Request $request)
     {
         $invoices = InvoiceMaster::withSum('lines as tax_total', 'vat_amount')
+            ->withSum('lines as grand_total', 'total')
             ->orderBy('invoice_number')
             ->orderBy('invoice_date')
             ->get();
@@ -29,6 +30,24 @@ class InvoiceController extends Controller
         }
 
         return view('invoice.index', compact('invoices'));
+    }
+
+    public function approvals()
+    {
+        $invoices = InvoiceMaster::withSum('lines as grand_total', 'total')->orderByDesc('invoice_id')->limit(200)->get();
+        return view('invoice.approvals', compact('invoices'));
+    }
+
+    public function updateApproval(Request $request, string $id)
+    {
+        $data = $request->validate(['status' => ['required','in:pending,approved,rejected']]);
+        $invoice = InvoiceMaster::findOrFail($id);
+        // approval_status column may not exist yet; store in DB when present
+        if (\Illuminate\Support\Facades\Schema::hasColumn('invoice_master','approval_status')) {
+            DB::table('invoice_master')->where('invoice_id', $invoice->invoice_id)->update(['approval_status' => $data['status']]);
+        }
+        $this->accounting->log($invoice, 'approval_'.$data['status'], 'Invoice '.$invoice->invoice_number.' marked '.$data['status'].'.', auth()->id());
+        return back()->with('success', 'Invoice approval updated.');
     }
 
     public function create()

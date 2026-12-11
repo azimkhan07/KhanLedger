@@ -27,9 +27,17 @@ class UserManagementController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'role' => ['required', Rule::in(['super_admin', 'shop_owner'])],
+            'role' => ['required', Rule::in(['super_admin', 'shop_owner', 'staff'])],
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
+
+        $permissions = null;
+        if ($data['role'] === 'staff') {
+            $permissions = [];
+            foreach (array_keys(Access::MODULES) as $module) {
+                $permissions[$module] = in_array($module, ['dashboard'], true);
+            }
+        }
 
         User::create([
             'name' => $data['name'],
@@ -38,7 +46,7 @@ class UserManagementController extends Controller
             'role' => $data['role'],
             'is_super_admin' => $data['role'] === 'super_admin',
             'status' => $data['status'],
-            'permissions' => null,
+            'permissions' => $permissions,
         ]);
 
         return back()->with('success', 'User created.');
@@ -47,7 +55,7 @@ class UserManagementController extends Controller
     public function update(Request $request, User $user)
     {
         $data = $request->validate([
-            'role' => ['required', Rule::in(['super_admin', 'shop_owner'])],
+            'role' => ['required', Rule::in(['super_admin', 'shop_owner', 'staff'])],
             'status' => ['required', Rule::in(['active', 'inactive'])],
             'permissions' => ['nullable', 'array'],
         ]);

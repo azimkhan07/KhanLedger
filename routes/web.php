@@ -82,6 +82,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('module:invoices')->prefix('invoice')->group(function () {
         Route::get('invoice_list', [InvoiceController::class, 'index'])->name('invoice.index');
+        Route::get('approvals', [InvoiceController::class, 'approvals'])->name('invoice.approvals');
+        Route::post('approvals/{id}', [InvoiceController::class, 'updateApproval'])->name('invoice.approval');
         Route::get('invoice_list/{id}', [InvoiceController::class, 'show'])->name('invoice.show');
         Route::get('add_invoice', [InvoiceController::class, 'create'])->name('invoice.create');
         Route::post('add_invoice', [InvoiceController::class, 'store'])->name('invoice.store');

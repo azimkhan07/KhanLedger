@@ -1,4 +1,4 @@
-# KhanLedger Task Tracker
+﻿# KhanLedger Task Tracker
 
 ## Completed
 - [x] Rebrand to KhanLedger (config, UI, README, repo push)
@@ -18,24 +18,37 @@
 - [x] Fresh admin seeder (`admin@khanledger.com` / `admin123`)
 - [x] Globalize forms (country-based tax/registration labels & fields, default country/currency in settings)
 - [x] Country-wise tax/bank labels (SA VAT+SWIFT, IN GST CGST+SGST+IFSC etc.) on forms/prints
-
-## In Progress
-- [ ] Full receipt/payment flows linked to vouchers/parties (partial: payment receipt auto-posting done)
-
-## Pending (Next)
-- [ ] Purchase/GRN/vendor bills/payments
-- [ ] Quotation -> SO -> delivery flow improvements
-- [ ] Credit/debit notes
-- [ ] Approvals/audit trail expansion
-- [ ] Warehouse/stock ledger/valuation/FIFO/COGS
-- [ ] Barcode/reorder
-- [ ] Full roles/permissions matrix
-- [ ] Backups/security hardening/QA
-- [ ] Confirm access model for true multi-vendor/shop data separation (currently single deployment with super-admin visibility control)
-- [ ] Party ledger: richer drill-down/statement export (current version basic)
-
-## Completed (This Batch)
 - [x] Party/customer-supplier ledgers (basic statement with opening/closing)
 - [x] Bank/cash book (cash/bank accounts, running balance)
 - [x] Tax report (country/rate-wise from invoices)
 - [x] Opening/closing balances in accounts + ledger/report calculations
+- [x] Country admin controls (active countries, custom country add, flags) + navbar flags
+- [x] Superadmin branding (app name/logo) + system error log view/clear
+- [x] Notification hooks/logs (app + mail/SMS hook points for order/payment/inventory/return)
+- [x] Payment In/Out (receipt vs supplier payment) + voucher posting
+- [x] Supplier master (basic CRUD)
+- [x] Credit/Debit notes (basic) + voucher posting
+- [x] Vendor bills (basic) + payable posting + pay-from-bill link
+- [x] Supplier ledger includes bills + payments (payable balance)
+- [x] Superadmin access limited to system controls (no client business modules)
+- [x] Superadmin audit trail view + config backup JSON download
+- [x] Staff role added (admin assigns module permissions per staff user)
+- [x] Basic invoice approvals screen/status (pending/approved/rejected)
+
+## In Progress
+- [ ] Final QA/polish for marketing demo (manual UI pass)
+
+## Pending (Next - market ready / client-specific later)
+- [ ] **Run pending migrations on deploy/DB** (`notification_logs`, `payment_master` payment fields, `account_notes`, `vendor_bills`, `invoice_master.approval_status`)
+- [ ] Purchase/GRN (goods receipt) flow + stock-in from purchase
+- [ ] Vendor bill payment status (paid/partial/unpaid) auto-calc
+- [ ] Quotation -> Sales Order -> Delivery/Invoice flow improvements
+- [ ] Credit/debit note print/PDF + link to invoice/bill
+- [ ] Approvals/audit trail expansion (roles, approve/reject permissions, more entities)
+- [ ] Warehouse/stock ledger/valuation/FIFO/COGS
+- [ ] Barcode/reorder alerts + reorder workflow
+- [ ] Full roles/permissions matrix (admin-defined roles/presets for staff)
+- [ ] Backups/security hardening/QA (backup schedule, rate limits, validation hardening, smoke tests)
+- [ ] Confirm access model for true multi-vendor/shop data separation (currently single deployment with super-admin visibility control)
+- [ ] Party ledger: richer drill-down/statement export
+- [ ] Dashboard polish for owner/staff (role-based widgets, quick actions)
