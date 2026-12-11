@@ -7,7 +7,7 @@
         <div class="row align-items-center">
             <div class="col">
                 <h3 class="page-title">Users & Access</h3>
-                <p class="text-muted mb-0">Super admin can hide/show modules and control user access.</p>
+                <p class="text-muted mb-0">Super admin can hide/show modules and control user access. Staff add karne ke liye role = <strong>Staff</strong> select karo, phir niche module permissions tick karke Save karo.</p>
             </div>
         </div>
     </div>
@@ -41,7 +41,7 @@
                 @csrf
                 <div class="col-md-3 form-group"><label>Name</label><input name="name" class="form-control" required></div>
                 <div class="col-md-3 form-group"><label>Email</label><input name="email" type="email" class="form-control" required></div>
-                <div class="col-md-2 form-group"><label>Role</label><select name="role" class="form-control"><option value="shop_owner">Shop Owner</option><option value="staff">Staff</option><option value="super_admin">Super Admin</option></select></div>
+                <div class="col-md-2 form-group"><label>Role</label><select name="role" class="form-control"><option value="shop_owner">Shop Owner</option><option value="staff">Staff</option><option value="super_admin">Super Admin</option></select><small class="text-muted">Staff = limited access</small></div>
                 <div class="col-md-2 form-group"><label>Status</label><select name="status" class="form-control"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
                 <div class="col-md-2 form-group"><label>Password</label><input name="password" type="password" class="form-control" required></div>
                 <div class="col-md-2 form-group"><label>Confirm</label><input name="password_confirmation" type="password" class="form-control" required></div>
