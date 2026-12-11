@@ -37,8 +37,9 @@
                                 <div class="form-group">
                                     <label>Type <span class="text-danger">*</span></label>
                                     <select class="form-control form-control-sm" name="payment_type" id="payment_type">
-                                        <option value="receipt" {{ old('payment_type','receipt')==='receipt'?'selected':'' }}>Receipt In (from Customer)</option>
-                                        <option value="payment" {{ old('payment_type')==='payment'?'selected':'' }}>Payment Out (to Supplier)</option>
+                                        @php $defaultType = request('bill') ? 'payment' : 'receipt'; @endphp
+                                        <option value="receipt" {{ old('payment_type',$defaultType)==='receipt'?'selected':'' }}>Receipt In (from Customer)</option>
+                                        <option value="payment" {{ old('payment_type',$defaultType)==='payment'?'selected':'' }}>Payment Out (to Supplier)</option>
                                     </select>
                                 </div>
                             </div>
@@ -92,8 +93,19 @@
                             <div class="col-md-3">
                                 <div class="form-group">
                                     <label>PO / Ref No.</label>
-                                    <input type="text" class="form-control form-control-sm" name="po_no"
+                                    <input type="text" class="form-control form-control-sm" name="po_no" id="po_no"
                                         value="{{ old('po_no') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-6 receipt-only-hide">
+                                <div class="form-group">
+                                    <label>Vendor Bill (for payment out)</label>
+                                    <select class="form-control form-control-sm" id="bill-select">
+                                        <option value="">Select bill (optional)</option>
+                                        @foreach(($bills ?? []) as $b)
+                                            <option value="{{ $b->bill_number }}" data-supplier="{{ $b->supplier_name }}" data-number="{{ $b->supplier_number }}" data-total="{{ $b->total }}" data-tax="{{ $b->tax_amount }}" data-subtotal="{{ $b->subtotal }}">{{ $b->bill_number }} - {{ $b->supplier_name }} ({{ number_format((float)$b->total,2) }})</option>
+                                        @endforeach
+                                    </select>
                                 </div>
                             </div>
                             <div class="col-md-6 receipt-only">
@@ -245,8 +257,23 @@
                 $('#payment_term').val(o.data('term')||'');
                 $('#tax_reg_number').val(o.data('tax')||'');
             });
+            $('#bill-select').on('change', function(){
+                const o=$(this).find('option:selected');
+                if(!o.val()) return;
+                $('#po_no').val(o.val());
+                $('#supplier_name').val(o.data('supplier')||'');
+                $('#supplier_number').val(o.data('number')||'');
+                $('#extended_price').val((parseFloat(o.data('subtotal'))||0).toFixed(2));
+                $('#vat_amount').val((parseFloat(o.data('tax'))||0).toFixed(2));
+                $('#total').val((parseFloat(o.data('total'))||0).toFixed(2));
+            });
             applyCountryLabels();
             syncType();
+            const presetBill = @json(request('bill'));
+            if (presetBill) {
+                $('#payment_type').val('payment').trigger('change');
+                $('#bill-select').val(presetBill).trigger('change');
+            }
 
             $('#invoice-select').on('change', function() {
                 const opt = $(this).find('option:selected');

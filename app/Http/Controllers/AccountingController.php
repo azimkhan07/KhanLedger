@@ -470,29 +470,27 @@ class AccountingController extends Controller
         $closing = 0.0;
 
         if ($type === 'supplier') {
-            $query = PaymentMaster::query()->when($party, fn ($q) => $q->where('supplier_name', $party));
-            if ($party && $from) {
-                $before = (clone $query)->whereDate('payment_date', '<', $from)->get();
-                $opening = round((float) $before->sum(fn ($p) => (float) $p->total), 2);
-            }
-            $payments = (clone $query)
-                ->when($from, fn ($q) => $q->whereDate('payment_date', '>=', $from))
-                ->when($to, fn ($q) => $q->whereDate('payment_date', '<=', $to))
-                ->orderBy('payment_date')->orderBy('payment_id')->get();
+            $paymentQuery = PaymentMaster::query()->when($party, fn ($q) => $q->where('supplier_name', $party));
+            $billQuery = \App\Models\VendorBill::query()->when($party, fn ($q) => $q->where('supplier_name', $party));
 
-            $running = $opening;
-            foreach ($payments as $p) {
-                $debit = round((float) ($p->total ?? 0), 2); // paid to supplier
-                $running = round($running + $debit, 2);
-                $rows->push([
-                    'date' => $p->payment_date,
-                    'ref' => $p->payment_number ?: ('PMT-'.$p->payment_id),
-                    'description' => 'Payment'.($p->invoice_number ? ' for '.$p->invoice_number : ''),
-                    'debit' => $debit,
-                    'credit' => 0.0,
-                    'balance' => $running,
-                ]);
+            if ($party && $from) {
+                $beforePay = (clone $paymentQuery)->whereDate('payment_date', '<', $from)->get();
+                $beforeBills = (clone $billQuery)->whereDate('bill_date', '<', $from)->get();
+                $opening = round((float) $beforeBills->sum('total') - (float) $beforePay->sum('total'), 2);
             }
+
+            $payments = (clone $paymentQuery)->when($from, fn ($q) => $q->whereDate('payment_date', '>=', $from))->when($to, fn ($q) => $q->whereDate('payment_date', '<=', $to))->get();
+            $bills = (clone $billQuery)->when($from, fn ($q) => $q->whereDate('bill_date', '>=', $from))->when($to, fn ($q) => $q->whereDate('bill_date', '<=', $to))->get();
+            $tx = collect();
+            foreach ($bills as $b) {
+                $tx->push(['date'=>optional($b->bill_date)->format('Y-m-d') ?? $b->bill_date,'ref'=>$b->bill_number ?: ('BILL-'.$b->id),'description'=>'Vendor bill','debit'=>0.0,'credit'=>round((float)($b->total ?? 0),2)]);
+            }
+            foreach ($payments as $p) {
+                $tx->push(['date'=>$p->payment_date,'ref'=>$p->payment_number ?: ('PMT-'.$p->payment_id),'description'=>'Payment out'.($p->po_no ? ' for '.$p->po_no : ($p->invoice_number ? ' for '.$p->invoice_number : '')),'debit'=>round((float)($p->total ?? 0),2),'credit'=>0.0]);
+            }
+            $tx = $tx->sortBy(fn ($r) => ($r['date'] ?? '').'|'.($r['ref'] ?? ''))->values();
+            $running = $opening;
+            foreach ($tx as $r) { $running = round($running + $r['credit'] - $r['debit'], 2); $r['balance'] = $running; $rows->push($r); }
             $closing = round($running, 2);
         } else {
             $customer = $customers->firstWhere('customer_name', $party) ?: $customers->firstWhere('customer_number', $party);
