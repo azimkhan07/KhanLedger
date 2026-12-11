@@ -54,6 +54,10 @@
                     <a href="{{ route('accounting.notes.index') }}"><i data-feather="file-minus"></i>
                         <span>Credit/Debit Notes</span></a>
                 </li>
+                <li class="{{ request()->routeIs('accounting.bills*') ? 'active' : '' }}">
+                    <a href="{{ route('accounting.bills.index') }}"><i data-feather="file-text"></i>
+                        <span>Vendor Bills</span></a>
+                </li>
                 <li class="{{ request()->routeIs('accounting.trial-balance') ? 'active' : '' }}">
                     <a href="{{ route('accounting.trial-balance') }}"><i data-feather="bar-chart-2"></i>
                         <span>Trial Balance</span></a>

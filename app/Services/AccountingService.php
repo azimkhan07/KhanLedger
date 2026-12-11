@@ -165,6 +165,39 @@ class AccountingService
         });
     }
 
+    public function postVendorBill(\App\Models\VendorBill $bill): ?Voucher
+    {
+        return DB::transaction(function () use ($bill) {
+            $existing = Voucher::where('reference_type', \App\Models\VendorBill::class)->where('reference_id', $bill->id)->first();
+            if ($existing) return $existing;
+            $amount = round((float)$bill->subtotal, 2);
+            $tax = round((float)$bill->tax_amount, 2);
+            $total = round((float)$bill->total, 2);
+            if ($total <= 0) return null;
+
+            $purchases = $this->account('5000', 'Purchases', 'expense');
+            $taxReceivable = $this->account('1300', 'Input Tax Receivable', 'asset');
+            $payable = $this->account('2000', 'Accounts Payable', 'liability');
+
+            $entries = [
+                ['account_id'=>$purchases->id,'debit'=>$amount,'credit'=>0,'narration'=>'Purchase/Bill expense'],
+            ];
+            if ($tax > 0) $entries[] = ['account_id'=>$taxReceivable->id,'debit'=>$tax,'credit'=>0,'narration'=>'Input tax'];
+            $entries[] = ['account_id'=>$payable->id,'debit'=>0,'credit'=>$total,'narration'=>'Accounts payable'];
+
+            return $this->createVoucher([
+                'voucher_type' => 'Purchase',
+                'voucher_date' => $bill->bill_date ?: now()->toDateString(),
+                'narration' => 'Vendor bill '.$bill->bill_number.' - '.($bill->supplier_name ?? ''),
+                'reference_type' => \App\Models\VendorBill::class,
+                'reference_id' => $bill->id,
+                'reference_no' => (string)$bill->bill_number,
+                'org_id' => $bill->org_id ?? '',
+                'created_by' => auth()->id(),
+            ], $entries, false);
+        });
+    }
+
     public function postAccountNote(\App\Models\AccountNote $note): ?Voucher
     {
         return DB::transaction(function () use ($note) {
