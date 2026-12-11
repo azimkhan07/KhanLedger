@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\AccountNoteController;
 use App\Http\Controllers\Api\CustomerApiController;
 use App\Http\Controllers\Api\InventoryApiController;
 use App\Http\Controllers\Api\ProductApiController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\VendorBillController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
