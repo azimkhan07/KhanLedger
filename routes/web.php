@@ -116,6 +116,9 @@ Route::middleware('auth')->group(function () {
         Route::get('vouchers/{id}/download', [AccountingController::class, 'downloadVoucher'])->name('vouchers.download');
         Route::post('vouchers/{id}/audit', [AccountingController::class, 'auditVoucher'])->name('vouchers.audit');
         Route::get('audit/download', [AccountingController::class, 'downloadAudit'])->name('audit.download');
+        Route::get('notes', [AccountNoteController::class, 'index'])->name('notes.index');
+        Route::get('notes/create', [AccountNoteController::class, 'create'])->name('notes.create');
+        Route::post('notes', [AccountNoteController::class, 'store'])->name('notes.store');
         Route::get('trial-balance', [AccountingController::class, 'trialBalance'])->name('trial-balance');
         Route::get('day-book', [AccountingController::class, 'dayBook'])->name('day-book');
         Route::get('profit-loss', [AccountingController::class, 'profitAndLoss'])->name('profit-loss');

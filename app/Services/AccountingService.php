@@ -165,6 +165,68 @@ class AccountingService
         });
     }
 
+    public function postAccountNote(\App\Models\AccountNote $note): ?Voucher
+    {
+        return DB::transaction(function () use ($note) {
+            $existing = Voucher::where('reference_type', \App\Models\AccountNote::class)->where('reference_id', $note->id)->first();
+            if ($existing) return $existing;
+            $amount = round((float)$note->amount, 2);
+            $tax = round((float)$note->tax_amount, 2);
+            $total = round((float)$note->total, 2);
+            if ($total <= 0) return null;
+
+            $ar = $this->account('1100', 'Accounts Receivable', 'asset');
+            $ap = $this->account('2000', 'Accounts Payable', 'liability');
+            $sales = $this->account('4000', 'Sales Revenue', 'income');
+            $taxPayable = $this->account('2100', 'VAT Payable', 'liability');
+
+            $isCredit = $note->note_type === 'credit';
+            $party = $note->party_type === 'supplier' ? 'supplier' : 'customer';
+            $entries = [];
+            if ($party === 'customer') {
+                if ($isCredit) {
+                    // Credit note to customer: reduce revenue/AR
+                    $entries[] = ['account_id'=>$sales->id,'debit'=>$amount,'credit'=>0,'narration'=>'Credit note adjustment'];
+                    if ($tax > 0) $entries[] = ['account_id'=>$taxPayable->id,'debit'=>$tax,'credit'=>0,'narration'=>'Tax reversal'];
+                    $entries[] = ['account_id'=>$ar->id,'debit'=>0,'credit'=>$total,'narration'=>'Accounts receivable reduced'];
+                    $type = 'Journal';
+                } else {
+                    // Debit note to customer: increase AR/revenue
+                    $entries[] = ['account_id'=>$ar->id,'debit'=>$total,'credit'=>0,'narration'=>'Accounts receivable increased'];
+                    $entries[] = ['account_id'=>$sales->id,'debit'=>0,'credit'=>$amount,'narration'=>'Debit note adjustment'];
+                    if ($tax > 0) $entries[] = ['account_id'=>$taxPayable->id,'debit'=>0,'credit'=>$tax,'narration'=>'Tax on debit note'];
+                    $type = 'Journal';
+                }
+            } else {
+                if ($isCredit) {
+                    // Credit note from supplier: reduce payable/expense proxy via purchase reversal (use sales acct as contra not ideal; use payable+sales not right) -> use AP Dr, Purchases/Expense Cr not present; use 5000 Purchases if exists.
+                    $purchases = $this->account('5000', 'Purchases', 'expense');
+                    $entries[] = ['account_id'=>$ap->id,'debit'=>$total,'credit'=>0,'narration'=>'Accounts payable reduced'];
+                    $entries[] = ['account_id'=>$purchases->id,'debit'=>0,'credit'=>$amount,'narration'=>'Supplier credit note'];
+                    if ($tax > 0) $entries[] = ['account_id'=>$taxPayable->id,'debit'=>0,'credit'=>$tax,'narration'=>'Tax adjustment'];
+                    $type = 'Journal';
+                } else {
+                    $purchases = $this->account('5000', 'Purchases', 'expense');
+                    $entries[] = ['account_id'=>$purchases->id,'debit'=>$amount,'credit'=>0,'narration'=>'Supplier debit note'];
+                    if ($tax > 0) $entries[] = ['account_id'=>$taxPayable->id,'debit'=>$tax,'credit'=>0,'narration'=>'Tax adjustment'];
+                    $entries[] = ['account_id'=>$ap->id,'debit'=>0,'credit'=>$total,'narration'=>'Accounts payable increased'];
+                    $type = 'Journal';
+                }
+            }
+
+            return $this->createVoucher([
+                'voucher_type' => $type,
+                'voucher_date' => $note->note_date ?: now()->toDateString(),
+                'narration' => ucfirst($note->note_type).' note #'.$note->id.' - '.($note->party_name ?? ''),
+                'reference_type' => \App\Models\AccountNote::class,
+                'reference_id' => $note->id,
+                'reference_no' => (string)($note->reference_number ?: $note->id),
+                'org_id' => $note->org_id ?? '',
+                'created_by' => auth()->id(),
+            ], $entries, false);
+        });
+    }
+
     public function createVoucher(array $data, array $entries, bool $writeAuditLog = true): Voucher
     {
         return DB::transaction(function () use ($data, $entries, $writeAuditLog) {

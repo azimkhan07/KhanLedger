@@ -50,6 +50,10 @@
                     <a href="{{ route('accounting.vouchers') }}"><i data-feather="file-text"></i>
                         <span>{{ __('ui.vouchers') }}</span></a>
                 </li>
+                <li class="{{ request()->routeIs('accounting.notes*') ? 'active' : '' }}">
+                    <a href="{{ route('accounting.notes.index') }}"><i data-feather="file-minus"></i>
+                        <span>Credit/Debit Notes</span></a>
+                </li>
                 <li class="{{ request()->routeIs('accounting.trial-balance') ? 'active' : '' }}">
                     <a href="{{ route('accounting.trial-balance') }}"><i data-feather="bar-chart-2"></i>
                         <span>Trial Balance</span></a>
