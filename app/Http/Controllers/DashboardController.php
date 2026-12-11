@@ -17,6 +17,23 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
+        $user = $request->user();
+        if ($user && $user->isSuperAdmin()) {
+            $stats = ['customers'=>0,'invoices'=>0,'sales_orders'=>0,'payments'=>0,'inventory_items'=>0,'low_stock'=>0,'returns'=>0,'defective_returns'=>0,'invoiced'=>0,'tax'=>0,'paid'=>0];
+            $recentInvoices = collect();
+            $recentCustomers = collect();
+            $years = collect();
+            $selectedYear = (int) now()->year;
+            $revenueChart = ['labels'=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],'values'=>array_fill(0,12,0),'total'=>0.0,'year'=>$selectedYear];
+            $system = [
+                'app_name' => \App\Models\AppSetting::getValue('app_name', config('app.name')),
+                'users' => Schema::hasTable('users') ? \App\Models\User::count() : 0,
+                'active_countries' => count(\App\Support\CountryConfig::active()),
+                'log_exists' => file_exists(storage_path('logs/laravel.log')),
+            ];
+            return view('dashboard', compact('stats', 'recentInvoices', 'recentCustomers', 'years', 'selectedYear', 'revenueChart', 'system'));
+        }
+
         $hasCustomers = Schema::hasTable('cust_master');
         $hasInvoices = Schema::hasTable('invoice_master');
         $hasInvoiceLines = Schema::hasTable('invoice_line');

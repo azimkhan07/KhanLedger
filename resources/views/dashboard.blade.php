@@ -3,6 +3,19 @@
 @section('title', __('ui.dashboard').' - KhanLedger')
 
 @section('content')
+    @if(auth()->user()?->isSuperAdmin())
+    <div class="page-header"><div class="row align-items-center"><div class="col"><h3 class="page-title">Super Admin Dashboard</h3><p class="text-muted mb-0">System control only. Client business data hidden.</p></div></div></div>
+    <div class="row">
+        <div class="col-md-4"><div class="card"><div class="card-body"><p class="text-muted mb-1">App Name</p><h4 class="mb-0">{{ \App\Models\AppSetting::getValue('app_name', config('app.name')) }}</h4></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><p class="text-muted mb-1">Users</p><h4 class="mb-0">{{ \App\Models\User::count() }}</h4></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><p class="text-muted mb-1">Active Countries</p><h4 class="mb-0">{{ count(\App\Support\CountryConfig::active()) }}</h4></div></div></div>
+    </div>
+    <div class="card"><div class="card-header"><h5 class="card-title mb-0">Quick Actions</h5></div><div class="card-body">
+        <a href="{{ route('settings.edit') }}" class="btn btn-primary btn-sm me-1">Settings / Branding</a>
+        <a href="{{ route('settings.users.index') }}" class="btn btn-outline-primary btn-sm me-1">Users & Access</a>
+        <a href="{{ route('settings.errors') }}" class="btn btn-outline-danger btn-sm">System Errors</a>
+    </div></div>
+    @else
     <div class="page-header">
         <div class="row align-items-center">
             <div class="col">
@@ -256,6 +269,7 @@
             </div>
         </div>
     </div>
+@endif
 @endsection
 
 @push('scripts')

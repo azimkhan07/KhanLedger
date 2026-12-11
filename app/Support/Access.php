@@ -44,12 +44,15 @@ class Access
         if (($user->status ?? 'active') !== 'active') {
             return false;
         }
-        if ($user->isSuperAdmin()) {
-            return true;
-        }
         if (!array_key_exists($module, self::MODULES)) {
             return true;
         }
+
+        // Super admin is platform owner: settings/users/dashboard only (no client business data).
+        if ($user->isSuperAdmin()) {
+            return in_array($module, ['dashboard', 'settings', 'users', 'notifications'], true);
+        }
+
         $global = self::globalModules();
         if (($global[$module] ?? true) === false) {
             return false;
