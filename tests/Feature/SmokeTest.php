@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\Access;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -85,5 +86,36 @@ class SmokeTest extends TestCase
 
         $this->actingAs($user)->get(route('customer.index'))->assertForbidden();
         $this->actingAs($user)->get(route('invoice.index'))->assertForbidden();
+    }
+
+    public function test_staff_can_only_open_granted_modules(): void
+    {
+        $permissions = array_fill_keys(array_keys(Access::MODULES), false);
+        $permissions['dashboard'] = true;
+
+        $staff = User::factory()->create([
+            'role' => 'staff',
+            'status' => 'active',
+            'permissions' => $permissions,
+        ]);
+
+        $this->actingAs($staff)->get(route('dashboard'))->assertOk();
+        $this->actingAs($staff)->get(route('customer.index'))->assertForbidden();
+        $this->actingAs($staff)->get(route('invoice.index'))->assertForbidden();
+        $this->actingAs($staff)->get(route('accounting.accounts'))->assertForbidden();
+
+        $staff->update([
+            'permissions' => array_merge($permissions, ['customers' => true]),
+        ]);
+
+        $this->actingAs($staff)->get(route('customer.index'))->assertOk();
+        $this->actingAs($staff)->get(route('invoice.index'))->assertForbidden();
+    }
+
+    public function test_inactive_user_is_blocked_after_login(): void
+    {
+        $user = User::factory()->create(['status' => 'inactive']);
+
+        $this->actingAs($user)->get(route('dashboard'))->assertForbidden();
     }
 }
