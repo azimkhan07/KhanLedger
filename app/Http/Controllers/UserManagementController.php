@@ -27,8 +27,9 @@ class UserManagementController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'role' => ['required', Rule::in(['super_admin', 'shop_owner', 'staff'])],
+            'role' => ['required', Rule::in(['shop_owner', 'staff'])],
             'status' => ['required', Rule::in(['active', 'inactive'])],
+            'avatar' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $permissions = null;
@@ -39,12 +40,17 @@ class UserManagementController extends Controller
             }
         }
 
+        $avatar = $request->hasFile('avatar')
+            ? \App\Support\Avatar::store($request->file('avatar'))
+            : null;
+
         User::create([
             'name' => $data['name'],
             'email' => $data['email'],
+            'avatar' => $avatar,
             'password' => Hash::make($data['password']),
             'role' => $data['role'],
-            'is_super_admin' => $data['role'] === 'super_admin',
+            'is_super_admin' => false,
             'status' => $data['status'],
             'permissions' => $permissions,
         ]);
@@ -54,20 +60,15 @@ class UserManagementController extends Controller
 
     public function update(Request $request, User $user)
     {
+        if ($user->isSuperAdmin()) {
+            return back()->with('error', 'Super admin account is protected and cannot be changed here.');
+        }
+
         $data = $request->validate([
-            'role' => ['required', Rule::in(['super_admin', 'shop_owner', 'staff'])],
+            'role' => ['required', Rule::in(['shop_owner', 'staff'])],
             'status' => ['required', Rule::in(['active', 'inactive'])],
             'permissions' => ['nullable', 'array'],
         ]);
-
-        if ($user->isSuperAdmin() && $data['role'] !== 'super_admin') {
-            $otherSuper = User::where('id', '!=', $user->id)
-                ->where(function ($q) { $q->where('is_super_admin', true)->orWhere('role', 'super_admin'); })
-                ->exists();
-            if (!$otherSuper) {
-                return back()->with('error', 'At least one super admin is required.');
-            }
-        }
 
         $permissions = [];
         foreach (array_keys(Access::MODULES) as $module) {
@@ -76,7 +77,7 @@ class UserManagementController extends Controller
 
         $user->update([
             'role' => $data['role'],
-            'is_super_admin' => $data['role'] === 'super_admin',
+            'is_super_admin' => false,
             'status' => $data['status'],
             'permissions' => $permissions,
         ]);

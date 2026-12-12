@@ -21,6 +21,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'avatar',
         'role',
         'is_super_admin',
         'status',
@@ -58,5 +59,10 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return (bool) $this->is_super_admin || $this->role === 'super_admin';
+    }
+
+    public function avatarUrl(): string
+    {
+        return asset($this->avatar ?: \App\Support\Avatar::DEFAULT);
     }
 }

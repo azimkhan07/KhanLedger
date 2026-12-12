@@ -25,3 +25,12 @@ Thumbs.db
 
 /_ci3_backup/
 
+# Runtime uploads
+/public/assets/img/profiles/user-*
+/public/assets/img/logo-*.png
+/public/assets/img/logo-*.jpg
+/public/assets/img/logo-*.jpeg
+/public/assets/img/logo-*.webp
+/public/assets/img/logo/*
+
+

@@ -23,6 +23,7 @@ class ProfileController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'current_password' => ['nullable', 'required_with:password', 'string'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'avatar' => ['nullable', 'image', 'max:2048'],
         ]);
 
         if (! empty($data['password'])) {
@@ -37,6 +38,11 @@ class ProfileController extends Controller
 
         $user->name = $data['name'];
         $user->email = $data['email'];
+
+        if ($request->hasFile('avatar')) {
+            $user->avatar = \App\Support\Avatar::store($request->file('avatar'));
+        }
+
         $user->save();
 
         return back()->with('success', 'Profile updated successfully.');

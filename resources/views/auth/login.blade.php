@@ -27,7 +27,7 @@
         <div class="card login-card">
             <div class="card-body">
                 <div class="text-center mb-4">
-                    <h4 class="text-primary mb-1">KhanLedger</h4><small class="text-muted d-block mb-2">Accounting · ERP · Inventory</small>
+                    <h4 class="text-primary mb-1">KhanLedger</h4><small class="text-muted d-block mb-2">Accounting ï¿½ ERP ï¿½ Inventory</small>
                     <p class="text-muted mb-0">{{ __('ui.login') }}</p>
                 </div>
 
@@ -61,6 +61,14 @@
                         <i data-feather="log-in"></i> {{ __('ui.sign_in') }}
                     </button>
                 </form>
+
+                @unless ($hasSuperAdmin ?? true)
+                    <hr>
+                    <p class="text-center small mb-0">
+                        No super admin found.
+                        <a href="{{ route('super-admin.register') }}">Create super admin</a>
+                    </p>
+                @endunless
             </div>
         </div>
     </div>

@@ -12,6 +12,7 @@
     $currentLanguage = $languages[$locale] ?? $languages['en'];
     $appName = \App\Models\AppSetting::getValue('app_name', config('app.name', 'KhanLedger'));
     $appLogo = \App\Models\AppSetting::getValue('app_logo', 'assets/img/logo.png');
+    $appLogoUrl = asset($appLogo).($appLogo === 'assets/img/logo.png' ? '?v=3' : '');
     $navCountries = \App\Support\CountryConfig::active();
     $selectedCountryCode = strtoupper($currentUser?->preferences['country_code'] ?? 'SA');
     $selectedCountry = $navCountries[$selectedCountryCode] ?? ($navCountries['IN'] ?? reset($navCountries));
@@ -22,10 +23,10 @@
 
     <div class="header-left">
         <a href="{{ route('dashboard') }}" class="logo">
-            <img src="{{ asset($appLogo) }}" alt="{{ $appName }}" onerror="this.src='{{ asset('assets/img/logo.png') }}'">
+            <img src="{{ $appLogoUrl }}" alt="{{ $appName }}" onerror="this.src='{{ asset('assets/img/logo.png') }}?v=3'">
         </a>
         <a href="{{ route('dashboard') }}" class="logo logo-small">
-            <img src="{{ asset('assets/img/logo-small.png') }}" alt="{{ $appName }}" width="30" height="30">
+            <img src="{{ asset('assets/img/logo-small.png') }}?v=3" alt="{{ $appName }}" width="30" height="30">
         </a>
     </div>
 
@@ -144,7 +145,7 @@
         <li class="nav-item dropdown has-arrow main-drop">
             <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown">
                 <span class="user-img">
-                    <img src="{{ asset('assets/img/profiles/avatar-01.jpg') }}" alt="">
+                    <img src="{{ $currentUser ? $currentUser->avatarUrl() : asset('assets/img/profiles/avatar-01.jpg') }}" alt="">
                     <span class="status online"></span>
                 </span>
                 <span>{{ $currentUser->name ?? 'Admin' }}</span>

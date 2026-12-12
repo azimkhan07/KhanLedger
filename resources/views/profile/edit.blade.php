@@ -25,11 +25,27 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('profile.update') }}">
+                    <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
 
-                        <h6>Account Details</h6>
+                        <h6>Profile Photo</h6>
+                        <hr>
+                        <div class="row align-items-center">
+                            <div class="col-md-3 mb-2">
+                                <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}"
+                                    style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid #e5e7eb;">
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label>{{ __('ui.profile') }} Photo</label>
+                                    <input type="file" name="avatar" class="form-control" accept="image/*">
+                                    <small class="text-muted">Saved to assets/img/profiles</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h6 class="mt-3">Account Details</h6>
                         <hr>
                         <div class="row">
                             <div class="col-md-6">

@@ -21,6 +21,7 @@ use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\SuperAdminRegistrationController;
 use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VendorBillController;
@@ -28,6 +29,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('login', [AuthController::class, 'login']);
+
+// Public recovery registration — available only while no super admin exists.
+Route::get('super-admin/register', [SuperAdminRegistrationController::class, 'show'])->name('super-admin.register');
+Route::post('super-admin/register', [SuperAdminRegistrationController::class, 'store'])
+    ->middleware('throttle:20,1')
+    ->name('super-admin.register.store');
 
 Route::middleware('auth')->group(function () {
     Route::get('logout', LogoutController::class)->name('logout');
