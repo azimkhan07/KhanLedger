@@ -34,12 +34,14 @@
 - [x] Superadmin audit trail view + config backup JSON download
 - [x] Staff role added (admin assigns module permissions per staff user)
 - [x] Basic invoice approvals screen/status (pending/approved/rejected)
+- [x] Fresh-install migrations for legacy business tables (cust/supplier/product/invoice/payment/sales order/bank/sites/purchase/receipt/refund) so `php artisan migrate` works on an empty DB
+- [x] Automated page smoke tests (all client + super-admin routes) and fixed credit/debit note create page (`Customer` model bug)
 
 ## In Progress
 - [ ] Final QA/polish for marketing demo (manual UI pass)
 
 ## Pending (Next - market ready / client-specific later)
-- [ ] **Run pending migrations on deploy/DB** (`notification_logs`, `payment_master` payment fields, `account_notes`, `vendor_bills`, `invoice_master.approval_status`)
+- [x] **Run pending migrations on deploy/DB** — `php artisan migrate` now creates legacy tables + all app tables on a fresh DB (verified via migrations in tests)
 - [ ] Purchase/GRN (goods receipt) flow + stock-in from purchase
 - [ ] Vendor bill payment status (paid/partial/unpaid) auto-calc
 - [ ] Quotation -> Sales Order -> Delivery/Invoice flow improvements

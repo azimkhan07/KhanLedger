@@ -71,7 +71,8 @@ php artisan route:list
 
 ## Development Notes
 
-- Do **not** run `php artisan migrate:fresh` on existing business data (legacy tables may be dropped).
+- A fresh database can be created with `php artisan migrate` — legacy business tables (customers, suppliers, products, invoices, payments, sales orders, bank/details) are now created by migrations, so no manual SQL import is required.
+- Do **not** run `php artisan migrate:fresh` on existing business data (it drops all tables and their data).
 - Use `php artisan migrate` for incremental schema updates.
 - Voucher posting enforces balanced entries (total debit must equal total credit).
 

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AccountNote;
-use App\Models\Customer;
+use App\Models\CustMaster;
 use App\Models\InvoiceMaster;
 use App\Models\SupplierMaster;
 use App\Services\AccountingService;
@@ -23,7 +23,7 @@ class AccountNoteController extends Controller
 
     public function create()
     {
-        $customers = Customer::orderBy('name')->get();
+        $customers = CustMaster::orderBy('customer_name')->get();
         $suppliers = Schema::hasTable('supplier_master') ? SupplierMaster::orderBy('supplier_name')->get() : collect();
         $invoices = InvoiceMaster::orderByDesc('invoice_id')->limit(200)->get();
         $countries = \App\Support\CountryConfig::optionsFor(auth()->user());
