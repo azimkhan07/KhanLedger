@@ -49,6 +49,7 @@
 
                 <form method="POST" action="{{ route('super-admin.register.store') }}">
                     @csrf
+                    <input type="hidden" name="token" value="{{ $token }}">
                     <div class="form-group">
                         <label>Name</label>
                         <input type="text" name="name" class="form-control form-control-sm"

@@ -99,6 +99,8 @@ return [
 
     'key' => env('APP_KEY'),
 
+    'super_admin_recovery_token' => env('SUPER_ADMIN_RECOVERY_TOKEN'),
+
     'previous_keys' => [
         ...array_filter(
             explode(',', (string) env('APP_PREVIOUS_KEYS', ''))

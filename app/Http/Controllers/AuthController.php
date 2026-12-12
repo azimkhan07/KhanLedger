@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -14,11 +13,7 @@ class AuthController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $hasSuperAdmin = User::where('is_super_admin', true)
-            ->orWhere('role', 'super_admin')
-            ->exists();
-
-        return view('auth.login', compact('hasSuperAdmin'));
+        return view('auth.login');
     }
 
     public function login(Request $request)

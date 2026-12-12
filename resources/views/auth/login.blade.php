@@ -61,14 +61,6 @@
                         <i data-feather="log-in"></i> {{ __('ui.sign_in') }}
                     </button>
                 </form>
-
-                @unless ($hasSuperAdmin ?? true)
-                    <hr>
-                    <p class="text-center small mb-0">
-                        No super admin found.
-                        <a href="{{ route('super-admin.register') }}">Create super admin</a>
-                    </p>
-                @endunless
             </div>
         </div>
     </div>

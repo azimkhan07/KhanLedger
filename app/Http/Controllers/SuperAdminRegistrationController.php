@@ -10,17 +10,25 @@ use Illuminate\Validation\Rules\Password;
 
 class SuperAdminRegistrationController extends Controller
 {
-    public function show()
+    public function show(Request $request)
     {
+        if (! $this->tokenMatches($request)) {
+            abort(404);
+        }
+
         if ($this->superAdminExists()) {
             return redirect()->route('login')->with('error', 'Super admin already exists. Please login.');
         }
 
-        return view('auth.super-admin-register');
+        return view('auth.super-admin-register', ['token' => $request->input('token')]);
     }
 
     public function store(Request $request)
     {
+        if (! $this->tokenMatches($request)) {
+            abort(404);
+        }
+
         if ($this->superAdminExists()) {
             return redirect()->route('login')->with('error', 'Super admin already exists. Please login.');
         }
@@ -52,5 +60,13 @@ class SuperAdminRegistrationController extends Controller
         return User::where('is_super_admin', true)
             ->orWhere('role', 'super_admin')
             ->exists();
+    }
+
+    private function tokenMatches(Request $request): bool
+    {
+        $expected = (string) config('app.super_admin_recovery_token', '');
+        $provided = (string) $request->input('token', '');
+
+        return $expected !== '' && $provided !== '' && hash_equals($expected, $provided);
     }
 }

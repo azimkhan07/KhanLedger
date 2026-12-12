@@ -53,9 +53,12 @@ class SuperAdminTest extends TestCase
 
     public function test_recovery_registration_creates_first_super_admin(): void
     {
-        $this->get(route('super-admin.register'))->assertOk();
+        config(['app.super_admin_recovery_token' => 'test-recovery-token']);
+
+        $this->get(route('super-admin.register', ['token' => 'test-recovery-token']))->assertOk();
 
         $this->post(route('super-admin.register.store'), [
+            'token' => 'test-recovery-token',
             'name' => 'Owner',
             'email' => 'owner@example.com',
             'password' => 'password123',
@@ -68,20 +71,25 @@ class SuperAdminTest extends TestCase
             'is_super_admin' => 1,
         ]);
 
-        $this->get(route('super-admin.register'))->assertRedirect(route('login'));
+        $this->get(route('super-admin.register', ['token' => 'test-recovery-token']))
+            ->assertRedirect(route('login'));
     }
 
     public function test_recovery_registration_is_blocked_when_super_admin_exists(): void
     {
+        config(['app.super_admin_recovery_token' => 'test-recovery-token']);
+
         User::factory()->create([
             'role' => 'super_admin',
             'is_super_admin' => true,
             'status' => 'active',
         ]);
 
-        $this->get(route('super-admin.register'))->assertRedirect(route('login'));
+        $this->get(route('super-admin.register', ['token' => 'test-recovery-token']))
+            ->assertRedirect(route('login'));
 
         $this->post(route('super-admin.register.store'), [
+            'token' => 'test-recovery-token',
             'name' => 'Another Owner',
             'email' => 'another@example.com',
             'password' => 'password123',
@@ -90,5 +98,23 @@ class SuperAdminTest extends TestCase
 
         $this->assertSame(1, User::where('is_super_admin', true)->count());
         $this->assertDatabaseMissing('users', ['email' => 'another@example.com']);
+    }
+
+    public function test_recovery_registration_requires_secret_token(): void
+    {
+        config(['app.super_admin_recovery_token' => 'test-recovery-token']);
+
+        $this->get(route('super-admin.register'))->assertNotFound();
+        $this->get(route('super-admin.register', ['token' => 'wrong-token']))->assertNotFound();
+
+        $this->post(route('super-admin.register.store'), [
+            'token' => 'wrong-token',
+            'name' => 'Intruder',
+            'email' => 'intruder@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertNotFound();
+
+        $this->assertSame(0, User::where('is_super_admin', true)->count());
     }
 }
