@@ -35,6 +35,7 @@
     </a>
 
 
+    @if($currentUser && \App\Support\Access::can($currentUser, 'dashboard'))
     <div class="top-nav-search">
         <form method="GET" action="{{ route('search') }}">
             <input type="text" name="q" class="form-control" placeholder="{{ __('ui.search_placeholder') }}"
@@ -42,6 +43,7 @@
             <button class="btn" type="submit"><i class="fas fa-search"></i></button>
         </form>
     </div>
+    @endif
 
 
     <a class="mobile_btn" id="mobile_btn">
@@ -51,6 +53,7 @@
 
     <ul class="nav nav-tabs user-menu">
 
+        @if($currentUser && \App\Support\Access::can($currentUser, 'settings'))
         <li class="nav-item dropdown has-arrow flag-nav">
             <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button" title="Country">
                 <img src="{{ asset('assets/img/flags/'.($selectedCountry['flag'] ?? strtolower($selectedCountryCode).'.png')) }}" alt="" height="20" onerror="this.style.display='none'">
@@ -65,6 +68,7 @@
                 @endforeach
             </div>
         </li>
+        @endif
 
         <li class="nav-item dropdown has-arrow flag-nav">
             <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button">
@@ -83,6 +87,7 @@
         </li>
 
 
+        @if($currentUser && \App\Support\Access::can($currentUser, 'notifications'))
         <li class="nav-item dropdown">
             <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown">
                 <i data-feather="bell"></i>
@@ -133,6 +138,7 @@
                 </div>
             </div>
         </li>
+        @endif
 
 
         <li class="nav-item dropdown has-arrow main-drop">
@@ -146,8 +152,10 @@
             <div class="dropdown-menu">
                 <a class="dropdown-item" href="{{ route('profile.edit') }}"><i data-feather="user" class="me-1"></i>
                     {{ __('ui.profile') }}</a>
+                @if($currentUser && \App\Support\Access::can($currentUser, 'settings'))
                 <a class="dropdown-item" href="{{ route('settings.edit') }}"><i data-feather="settings"
                         class="me-1"></i> {{ __('ui.settings') }}</a>
+                @endif
                 <a class="dropdown-item" href="{{ route('logout') }}"><i data-feather="log-out" class="me-1"></i>
                     {{ __('ui.logout') }}</a>
             </div>

@@ -23,17 +23,22 @@
                 <p class="text-muted mb-0">{{ __('ui.welcome_back') }}, {{ auth()->user()->name }}.</p>
             </div>
             <div class="col-auto">
+                @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'invoices'))
                 <a href="{{ route('invoice.create') }}" class="btn btn-primary me-1">
                     <i class="fas fa-plus"></i> {{ __('ui.new_invoice') }}
                 </a>
+                @endif
+                @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'customers'))
                 <a href="{{ route('customer.create') }}" class="btn btn-outline-primary">
                     <i class="fas fa-user-plus"></i> {{ __('ui.new_customer') }}
                 </a>
+                @endif
             </div>
         </div>
     </div>
 
     <div class="row">
+        @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'customers'))
         <div class="col-md-3">
             <a href="{{ route('customer.index') }}" class="text-decoration-none">
                 <div class="card">
@@ -51,6 +56,8 @@
                 </div>
             </a>
         </div>
+        @endif
+        @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'sales_orders'))
         <div class="col-md-3">
             <a href="{{ route('sales-order.index') }}" class="text-decoration-none">
                 <div class="card">
@@ -68,6 +75,8 @@
                 </div>
             </a>
         </div>
+        @endif
+        @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'invoices'))
         <div class="col-md-3">
             <a href="{{ route('invoice.index') }}" class="text-decoration-none">
                 <div class="card">
@@ -85,6 +94,8 @@
                 </div>
             </a>
         </div>
+        @endif
+        @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'payments'))
         <div class="col-md-3">
             <a href="{{ route('payment.index') }}" class="text-decoration-none">
                 <div class="card">
@@ -102,6 +113,8 @@
                 </div>
             </a>
         </div>
+        @endif
+        @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'inventory'))
         <div class="col-md-3">
             <a href="{{ route('inventory.index') }}" class="text-decoration-none">
                 <div class="card">
@@ -120,6 +133,8 @@
                 </div>
             </a>
         </div>
+        @endif
+        @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'returns'))
         <div class="col-md-3">
             <a href="{{ route('returns.index') }}" class="text-decoration-none">
                 <div class="card">
@@ -139,8 +154,10 @@
                 </div>
             </a>
         </div>
+        @endif
     </div>
 
+    @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'invoices'))
     <div class="row g-2">
         <div class="col-md-4">
             <div class="card mb-0 h-100">
@@ -167,7 +184,9 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'invoices'))
     <div class="row g-2 mt-1">
         <div class="col-12">
             <div class="card">
@@ -199,8 +218,10 @@
             </div>
         </div>
     </div>
+    @endif
 
     <div class="row">
+        @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'invoices'))
         <div class="col-lg-8">
             <div class="card">
                 <div class="card-header">
@@ -242,6 +263,8 @@
                 </div>
             </div>
         </div>
+        @endif
+        @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'customers'))
         <div class="col-lg-4">
             <div class="card">
                 <div class="card-header">
@@ -268,6 +291,7 @@
                 </div>
             </div>
         </div>
+        @endif
     </div>
 @endif
 @endsection

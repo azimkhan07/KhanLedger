@@ -104,6 +104,13 @@ class SmokeTest extends TestCase
         $this->actingAs($staff)->get(route('invoice.index'))->assertForbidden();
         $this->actingAs($staff)->get(route('accounting.accounts'))->assertForbidden();
 
+        $this->actingAs($staff)->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee(route('customer.index'), false)
+            ->assertDontSee(route('invoice.index'), false)
+            ->assertDontSee(route('payment.index'), false)
+            ->assertDontSee(route('settings.edit'), false);
+
         $staff->update([
             'permissions' => array_merge($permissions, ['customers' => true]),
         ]);
