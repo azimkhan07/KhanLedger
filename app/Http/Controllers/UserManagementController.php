@@ -169,6 +169,30 @@ class UserManagementController extends Controller
         return $this->updateStaff($request, $user);
     }
 
+    public function updatePassword(Request $request, User $user)
+    {
+        $actor = auth()->user();
+        $this->authorizeManager($actor);
+
+        if ($user->isSuperAdmin()) {
+            return back()->with('error', 'Super admin password cannot be changed here.');
+        }
+
+        if ($actor->isSuperAdmin()) {
+            abort_unless($user->role === 'shop_owner', 403, 'Super admin can only reset shop owner passwords.');
+        } else {
+            abort_unless($user->owner_id === $actor->id, 403, 'You can only reset your own staff passwords.');
+        }
+
+        $data = $request->validate([
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ]);
+
+        $user->forceFill(['password' => Hash::make($data['password'])])->save();
+
+        return back()->with('success', 'Password updated for '.$user->name.'.');
+    }
+
     private function updateOwner(Request $request, User $user)
     {
         $countries = CountryConfig::active();

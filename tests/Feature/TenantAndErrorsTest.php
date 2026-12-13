@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\ErrorLogger;
 use App\Support\Locales;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class TenantAndErrorsTest extends TestCase
@@ -107,6 +108,50 @@ class TenantAndErrorsTest extends TestCase
         $this->actingAs($ownerA)
             ->put(route('settings.users.update', $staff), ['status' => 'inactive'])
             ->assertForbidden();
+    }
+
+    public function test_owner_can_update_staff_password_and_super_admin_can_reset_owner_password(): void
+    {
+        $owner = $this->shopOwner('SA');
+        $staff = User::factory()->create([
+            'role' => 'staff',
+            'owner_id' => $owner->id,
+            'country_code' => 'SA',
+            'status' => 'active',
+        ]);
+        $otherOwner = $this->shopOwner('AE');
+        $otherStaff = User::factory()->create([
+            'role' => 'staff',
+            'owner_id' => $otherOwner->id,
+            'country_code' => 'AE',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($owner)->put(route('settings.users.password', $staff), [
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue(Hash::check('newpassword123', $staff->fresh()->password));
+
+        $this->actingAs($owner)->put(route('settings.users.password', $otherStaff), [
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ])->assertForbidden();
+
+        $admin = $this->superAdmin();
+
+        $this->actingAs($admin)->put(route('settings.users.password', $owner), [
+            'password' => 'ownerpass123',
+            'password_confirmation' => 'ownerpass123',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue(Hash::check('ownerpass123', $owner->fresh()->password));
+
+        $this->actingAs($admin)->put(route('settings.users.password', $staff), [
+            'password' => 'nope12345',
+            'password_confirmation' => 'nope12345',
+        ])->assertForbidden();
     }
 
     public function test_runtime_errors_are_captured_and_marked_fixed_with_owner_notification(): void

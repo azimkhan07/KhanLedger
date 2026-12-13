@@ -69,6 +69,7 @@ Route::middleware('auth')->group(function () {
         Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
         Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
         Route::put('users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+        Route::put('users/{user}/password', [UserManagementController::class, 'updatePassword'])->name('users.password');
         Route::put('modules', [UserManagementController::class, 'updateModuleVisibility'])->name('modules.update');
     });
 

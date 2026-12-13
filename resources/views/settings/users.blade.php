@@ -152,30 +152,29 @@
                         <tbody>
                         @forelse($users as $u)
                             @php $country = \App\Support\CountryConfig::get($u->country_code); @endphp
+                            @php $isActive = ($u->status ?? 'active') === 'active'; @endphp
                             <tr>
                                 <td><img src="{{ $u->avatarUrl() }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;"></td>
                                 <td>{{ $u->name }}</td>
                                 <td>{{ $u->email }}</td>
                                 <td>
-                                    <span class="country-pill">
-                                        <img src="{{ asset('assets/img/flags/'.($country['flag'] ?? strtolower((string) $u->country_code).'.png')) }}" alt="" style="width:20px;height:14px;object-fit:cover;border:1px solid #ddd;border-radius:2px;" onerror="this.style.display='none'">
-                                        {{ \App\Support\Locales::flagEmoji($u->country_code) }} {{ $country['name'] ?? $u->country_code }}
-                                    </span>
-                                </td>
-                                <td><span class="badge bg-light text-dark">{{ $u->staff_members_count ?? 0 }}</span></td>
-                                <td colspan="2">
-                                    <form method="POST" action="{{ route('settings.users.update', $u) }}" class="d-flex flex-wrap align-items-center" style="gap:8px;">
-                                        @csrf
-                                        @method('PUT')
-                                        <select name="country_code" class="form-control form-control-sm" style="width:150px;">
+                                    <div class="d-flex align-items-center" style="gap:6px;">
+                                        <img src="{{ asset('assets/img/flags/'.($country['flag'] ?? strtolower((string) $u->country_code).'.png')) }}" alt="" style="width:22px;height:15px;object-fit:cover;border:1px solid #ddd;border-radius:2px;" onerror="this.style.display='none'">
+                                        <select name="country_code" form="owner-form-{{ $u->id }}" class="form-control form-control-sm" style="min-width:150px;">
                                             @foreach($countries as $code => $cfg)
-                                                <option value="{{ $code }}" {{ strtoupper((string)$u->country_code) === $code ? 'selected' : '' }}>
+                                                <option value="{{ $code }}" {{ strtoupper((string) $u->country_code) === $code ? 'selected' : '' }}>
                                                     {{ \App\Support\Locales::flagEmoji($code) }} {{ $cfg['name'] }}
                                                 </option>
                                             @endforeach
                                         </select>
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-light text-dark">{{ $u->staff_members_count ?? 0 }}</span></td>
+                                <td>
+                                    <form id="owner-form-{{ $u->id }}" method="POST" action="{{ route('settings.users.update', $u) }}">
+                                        @csrf
+                                        @method('PUT')
                                         <div class="status-control">
-                                            @php $isActive = ($u->status ?? 'active') === 'active'; @endphp
                                             <label class="status-switch mb-0" title="Change status">
                                                 <input type="hidden" name="status" value="inactive">
                                                 <input type="checkbox" name="status" value="active" class="status-toggle"
@@ -186,8 +185,14 @@
                                                 {{ $isActive ? 'Active' : 'Inactive' }}
                                             </span>
                                         </div>
-                                        <button class="btn btn-primary btn-sm">Save</button>
                                     </form>
+                                </td>
+                                <td class="text-nowrap">
+                                    <button class="btn btn-primary btn-sm" form="owner-form-{{ $u->id }}">Save</button>
+                                    <button type="button" class="btn btn-light btn-sm password-btn"
+                                        data-action="{{ route('settings.users.password', $u) }}"
+                                        data-user-id="{{ $u->id }}"
+                                        data-user="{{ $u->name }}"><i class="fa fa-key me-1"></i>Password</button>
                                 </td>
                             </tr>
                         @empty
@@ -198,51 +203,51 @@
                         <thead><tr><th>Photo</th><th>Name</th><th>Email</th><th>Status</th><th>Module Access</th><th>Action</th></tr></thead>
                         <tbody>
                         @forelse($users as $u)
+                            @php $isActive = ($u->status ?? 'active') === 'active'; @endphp
+                            @php $perms = is_array($u->permissions) ? $u->permissions : []; @endphp
                             <tr>
                                 <td><img src="{{ $u->avatarUrl() }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;"></td>
                                 <td>{{ $u->name }}</td>
                                 <td>{{ $u->email }}</td>
-                                <td colspan="3">
-                                    <form method="POST" action="{{ route('settings.users.update', $u) }}">
+                                <td>
+                                    <form id="staff-form-{{ $u->id }}" method="POST" action="{{ route('settings.users.update', $u) }}">
                                         @csrf
                                         @method('PUT')
-                                        <div class="row g-2 align-items-start">
-                                            <div class="col-lg-3">
-                                                <div class="status-control">
-                                                    @php $isActive = ($u->status ?? 'active') === 'active'; @endphp
-                                                    <label class="status-switch mb-0" title="Change status">
-                                                        <input type="hidden" name="status" value="inactive">
-                                                        <input type="checkbox" name="status" value="active" class="status-toggle"
-                                                            data-confirm="1" data-user="{{ $u->name }}" {{ $isActive ? 'checked' : '' }}>
-                                                        <span class="status-slider"></span>
-                                                    </label>
-                                                    <span class="status-badge badge {{ $isActive ? 'bg-success' : 'bg-secondary' }}">
-                                                        {{ $isActive ? 'Active' : 'Inactive' }}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <div class="col-lg-7">
-                                                @php $perms = is_array($u->permissions) ? $u->permissions : []; @endphp
-                                                <div class="d-flex flex-wrap" style="gap:6px 10px;">
-                                                    @foreach($modules as $key => $label)
-                                                        @continue(in_array($key, ['settings', 'users']))
-                                                        <label class="mb-0 small">
-                                                            <input type="checkbox" name="permissions[{{ $key }}]" value="1"
-                                                                {{ ($perms[$key] ?? ($globalModules[$key] ?? true)) ? 'checked' : '' }}
-                                                                {{ $key === 'dashboard' ? 'disabled' : '' }}>
-                                                            {{ $label }}
-                                                        </label>
-                                                        @if($key === 'dashboard')
-                                                            <input type="hidden" name="permissions[{{ $key }}]" value="1">
-                                                        @endif
-                                                    @endforeach
-                                                </div>
-                                            </div>
-                                            <div class="col-lg-2">
-                                                <button class="btn btn-primary btn-sm w-100">Save</button>
-                                            </div>
+                                        <div class="status-control">
+                                            <label class="status-switch mb-0" title="Change status">
+                                                <input type="hidden" name="status" value="inactive">
+                                                <input type="checkbox" name="status" value="active" class="status-toggle"
+                                                    data-confirm="1" data-user="{{ $u->name }}" {{ $isActive ? 'checked' : '' }}>
+                                                <span class="status-slider"></span>
+                                            </label>
+                                            <span class="status-badge badge {{ $isActive ? 'bg-success' : 'bg-secondary' }}">
+                                                {{ $isActive ? 'Active' : 'Inactive' }}
+                                            </span>
                                         </div>
                                     </form>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap" style="gap:6px 10px;">
+                                        @foreach($modules as $key => $label)
+                                            @continue(in_array($key, ['settings', 'users']))
+                                            <label class="mb-0 small">
+                                                <input type="checkbox" name="permissions[{{ $key }}]" value="1" form="staff-form-{{ $u->id }}"
+                                                    {{ ($perms[$key] ?? ($globalModules[$key] ?? true)) ? 'checked' : '' }}
+                                                    {{ $key === 'dashboard' ? 'disabled' : '' }}>
+                                                {{ $label }}
+                                            </label>
+                                            @if($key === 'dashboard')
+                                                <input type="hidden" name="permissions[{{ $key }}]" value="1" form="staff-form-{{ $u->id }}">
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                </td>
+                                <td class="text-nowrap">
+                                    <button class="btn btn-primary btn-sm" form="staff-form-{{ $u->id }}">Save</button>
+                                    <button type="button" class="btn btn-light btn-sm password-btn"
+                                        data-action="{{ route('settings.users.password', $u) }}"
+                                        data-user-id="{{ $u->id }}"
+                                        data-user="{{ $u->name }}"><i class="fa fa-key me-1"></i>Password</button>
                                 </td>
                             </tr>
                         @empty
@@ -277,6 +282,40 @@
                     <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
                     <button type="button" class="btn btn-danger btn-sm" id="statusModalConfirm">Confirm</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="passwordModal" tabindex="-1" aria-labelledby="passwordModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" id="passwordForm" action="">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="password_user" value="{{ old('password_user') }}">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="passwordModalLabel"><i class="fa fa-key me-2"></i>Update Password</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-3">Set a new password for <strong id="passwordUserName"></strong>.</p>
+                        <div class="form-group mb-2">
+                            <label>New Password</label>
+                            <input type="password" name="password" class="form-control" required minlength="8" autocomplete="new-password">
+                        </div>
+                        <div class="form-group">
+                            <label>Confirm Password</label>
+                            <input type="password" name="password_confirmation" class="form-control" required minlength="8" autocomplete="new-password">
+                        </div>
+                        @if($errors->has('password'))
+                            <div class="alert alert-danger mt-2 mb-0 small">{{ $errors->first('password') }}</div>
+                        @endif
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Update Password</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -361,6 +400,40 @@
 
     select.addEventListener('change', sync);
     sync();
+})();
+
+(function () {
+    var modalEl = document.getElementById('passwordModal');
+    var form = document.getElementById('passwordForm');
+    if (!modalEl || !form || typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+        return;
+    }
+
+    var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    var nameEl = document.getElementById('passwordUserName');
+
+    function openFor(btn) {
+        form.setAttribute('action', btn.getAttribute('data-action') || '');
+        form.querySelector('input[name="password_user"]').value = btn.getAttribute('data-user-id') || '';
+        if (nameEl) {
+            nameEl.textContent = btn.getAttribute('data-user') || 'this user';
+        }
+        modal.show();
+    }
+
+    document.querySelectorAll('.password-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            form.reset();
+            openFor(btn);
+        });
+    });
+
+    @if($errors->has('password') && old('password_user'))
+        var failedBtn = document.querySelector('.password-btn[data-user-id="{{ old('password_user') }}"]');
+        if (failedBtn) {
+            openFor(failedBtn);
+        }
+    @endif
 })();
 </script>
 @endpush
