@@ -180,8 +180,8 @@
                                 <td>{{ strtoupper($cfg['tax_mode'] ?? 'vat') }}</td>
                                 <td>{!! $isActive ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Hidden</span>' !!}</td>
                                 <td>
-                                    @if(!in_array($code, array_keys(config('countries',[]))) || in_array($code, array_keys(\App\Support\CountryConfig::custom())))
-                                        <form method="POST" action="{{ route('settings.countries.destroy', $code) }}" onsubmit="return confirm('Remove custom country?')">
+                                    @if($code !== 'OTHER')
+                                        <form method="POST" action="{{ route('settings.countries.destroy', $code) }}" onsubmit="return confirm('Remove this country?')">
                                             @csrf @method('DELETE')
                                             <button class="btn btn-sm btn-outline-danger">Remove</button>
                                         </form>

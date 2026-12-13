@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
+use App\Models\Country;
+use App\Models\User;
 use App\Support\CountryConfig;
 use App\Support\Locales;
 use Illuminate\Http\Request;
@@ -16,7 +18,7 @@ class SettingsController extends Controller
         $preferences = $user->preferences ?? [];
         $countries = CountryConfig::active();
         $allCountries = CountryConfig::all();
-        $activeCodes = CountryConfig::activeCodes() ?? array_keys($allCountries);
+        $activeCodes = CountryConfig::activeCodes();
         $locales = Locales::optionsFor($user);
 
         return view('settings.edit', compact('preferences', 'countries', 'allCountries', 'activeCodes', 'locales'));
@@ -74,7 +76,9 @@ class SettingsController extends Controller
         if (! in_array('OTHER', $active, true)) {
             $active[] = 'OTHER';
         }
-        AppSetting::setValue('active_countries', $active);
+
+        Country::query()->update(['active' => false]);
+        Country::query()->whereIn('code', $active)->update(['active' => true]);
 
         return back()->with('success', 'Country availability updated.');
     }
@@ -96,36 +100,36 @@ class SettingsController extends Controller
         ]);
 
         $code = strtoupper($data['code']);
-        $flag = strtolower($code).'.png';
+        $existing = Country::query()->where('code', $code)->first();
+        $flag = $existing?->flag ?: strtolower($code).'.png';
 
         if ($request->hasFile('flag_file')) {
             $request->file('flag_file')->move(public_path('assets/img/flags'), $flag);
         }
 
-        $custom = CountryConfig::custom();
-        $custom[$code] = [
-            'name' => $data['name'],
-            'currency' => $data['currency'] ?: 'USD',
-            'tax_id_label' => $data['tax_id_label'] ?: 'Tax ID',
-            'tax_no_label' => $data['tax_no_label'] ?: 'Tax Registration No.',
-            'business_id_label' => $data['business_id_label'] ?: 'Business Reg. No.',
-            'tax_rate_label' => $data['tax_rate_label'] ?: ($data['tax_mode'] === 'gst' ? 'GST Rate %' : 'VAT/Tax %'),
-            'tax_mode' => $data['tax_mode'],
-            'tax_components' => $data['tax_mode'] === 'gst'
-                ? [['key' => 'cgst', 'label' => 'CGST %'], ['key' => 'sgst', 'label' => 'SGST %']]
-                : [['key' => 'vat', 'label' => $data['tax_rate_label'] ?: 'Tax %']],
-            'bank_code_label' => $data['bank_code_label'] ?: 'SWIFT / Bank Code',
-            'bank_account_label' => $data['bank_account_label'] ?: 'IBAN / Account No.',
-            'flag' => $flag,
-            'active' => true,
-        ];
-        AppSetting::setValue('custom_countries', $custom);
+        $taxRateLabel = ($data['tax_rate_label'] ?? null) ?: ($data['tax_mode'] === 'gst' ? 'GST Rate %' : 'VAT/Tax %');
+        $components = $data['tax_mode'] === 'gst'
+            ? [['key' => 'cgst', 'label' => 'CGST %'], ['key' => 'sgst', 'label' => 'SGST %']]
+            : [['key' => 'vat', 'label' => ($data['tax_rate_label'] ?? null) ?: 'Tax %']];
 
-        $active = CountryConfig::activeCodes() ?? array_keys(CountryConfig::all());
-        if (! in_array($code, $active, true)) {
-            $active[] = $code;
-            AppSetting::setValue('active_countries', array_values(array_unique($active)));
-        }
+        Country::query()->updateOrCreate(
+            ['code' => $code],
+            [
+                'name' => $data['name'],
+                'currency' => ($data['currency'] ?? null) ?: ($existing?->currency ?: 'USD'),
+                'tax_id_label' => ($data['tax_id_label'] ?? null) ?: ($existing?->tax_id_label ?: 'Tax ID'),
+                'tax_no_label' => ($data['tax_no_label'] ?? null) ?: ($existing?->tax_no_label ?: 'Tax Registration No.'),
+                'business_id_label' => ($data['business_id_label'] ?? null) ?: ($existing?->business_id_label ?: 'Business Reg. No.'),
+                'tax_rate_label' => $taxRateLabel,
+                'tax_mode' => $data['tax_mode'],
+                'tax_components' => $components,
+                'bank_code_label' => ($data['bank_code_label'] ?? null) ?: ($existing?->bank_code_label ?: 'SWIFT / Bank Code'),
+                'bank_account_label' => ($data['bank_account_label'] ?? null) ?: ($existing?->bank_account_label ?: 'IBAN / Account No.'),
+                'flag' => $flag,
+                'active' => true,
+                'sort_order' => $existing?->sort_order ?? ((int) Country::query()->max('sort_order') + 1),
+            ]
+        );
 
         return back()->with('success', 'Country saved.');
     }
@@ -133,14 +137,19 @@ class SettingsController extends Controller
     public function deleteCountry(string $code)
     {
         $code = strtoupper($code);
-        $custom = CountryConfig::custom();
-        unset($custom[$code]);
-        AppSetting::setValue('custom_countries', $custom);
-        $active = array_values(array_filter(CountryConfig::activeCodes() ?? [], fn ($c) => strtoupper($c) !== $code));
-        if ($active) {
-            AppSetting::setValue('active_countries', $active);
+
+        if ($code === 'OTHER') {
+            return back()->with('error', 'The fallback country cannot be removed.');
         }
 
-        return back()->with('success', 'Custom country removed.');
+        $country = Country::query()->where('code', $code)->firstOrFail();
+
+        if (User::query()->where('country_code', $code)->exists()) {
+            return back()->with('error', 'This country is assigned to users and cannot be removed.');
+        }
+
+        $country->delete();
+
+        return back()->with('success', 'Country removed.');
     }
 }

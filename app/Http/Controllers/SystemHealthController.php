@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
 use App\Models\AuditLog;
+use App\Models\Country;
 use App\Models\SystemError;
 use App\Models\User;
 use App\Services\NotificationService;
@@ -163,8 +164,7 @@ class SystemHealthController extends Controller
             'app_name' => AppSetting::getValue('app_name', config('app.name')),
             'app_logo' => AppSetting::getValue('app_logo'),
             'module_visibility' => AppSetting::getValue('module_visibility', []),
-            'active_countries' => AppSetting::getValue('active_countries', []),
-            'custom_countries' => AppSetting::getValue('custom_countries', []),
+            'countries' => Country::query()->orderBy('sort_order')->get()->toArray(),
             'countries_effective' => CountryConfig::all(),
             'users' => User::select('id', 'name', 'email', 'role', 'country_code', 'owner_id', 'is_super_admin', 'status', 'permissions', 'preferences')->get(),
         ];
