@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Users & Access - KhanLedger')
+@section('title', ($context === 'owner' ? 'Shop Owners' : 'Staff').' - KhanLedger')
 
 @push('styles')
 <style>
@@ -12,21 +12,29 @@
     .status-slider:before { content: ""; position: absolute; height: 18px; width: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; box-shadow: 0 1px 2px rgba(15,23,42,.3); transition: transform .25s ease; }
     .status-switch input:checked + .status-slider { background: #007EA7; }
     .status-switch input:checked + .status-slider:before { transform: translateX(20px); }
+    [dir="rtl"] .status-switch input:checked + .status-slider:before { transform: translateX(-20px); }
     .status-switch input:focus-visible + .status-slider { box-shadow: 0 0 0 3px rgba(0,126,167,.3); }
     .status-badge { min-width: 62px; text-align: center; font-size: .72rem; }
+    .country-pill { display: inline-flex; align-items: center; gap: 6px; }
 </style>
 @endpush
 
 @section('content')
+    @php $actor = auth()->user(); @endphp
     <div class="page-header">
         <div class="row align-items-center">
             <div class="col">
-                <h3 class="page-title">Users & Access</h3>
-                <p class="text-muted mb-0">Super admin can hide/show modules and control user access. Staff add karne ke liye role = <strong>Staff</strong> select karo, phir niche module permissions tick karke Save karo.</p>
+                <h3 class="page-title">{{ $context === 'owner' ? 'Shop Owners' : 'My Staff' }}</h3>
+                @if($context === 'owner')
+                    <p class="text-muted mb-0">Only super admin creates shop owners. Select the owner's country from the flag list &mdash; Arabic countries unlock Arabic + English only.</p>
+                @else
+                    <p class="text-muted mb-0">Create and manage your own staff. Staff language follows your country (Arabic + English for Arabic countries).</p>
+                @endif
             </div>
         </div>
     </div>
 
+    @if ($actor->isSuperAdmin())
     <div class="card">
         <div class="card-header"><h5 class="card-title mb-0">Global Module Visibility</h5></div>
         <div class="card-body">
@@ -48,81 +56,200 @@
             </form>
         </div>
     </div>
+    @endif
 
     <div class="card">
-        <div class="card-header"><h5 class="card-title mb-0">Create User</h5></div>
+        <div class="card-header"><h5 class="card-title mb-0">{{ $context === 'owner' ? 'Create Shop Owner' : 'Create Staff' }}</h5></div>
         <div class="card-body">
             <form method="POST" action="{{ route('settings.users.store') }}" class="row" enctype="multipart/form-data">
                 @csrf
-                <div class="col-md-3 form-group"><label>Name</label><input name="name" class="form-control" required></div>
-                <div class="col-md-3 form-group"><label>Email</label><input name="email" type="email" class="form-control" required></div>
-                <div class="col-md-3 form-group"><label>Profile Photo</label><input name="avatar" type="file" class="form-control" accept="image/*"><small class="text-muted">Saved to assets/img/profiles</small></div>
-                <div class="col-md-2 form-group"><label>Role</label><select name="role" class="form-control"><option value="shop_owner">Shop Owner</option><option value="staff">Staff</option></select><small class="text-muted">Staff = limited access</small></div>
-                <div class="col-md-2 form-group"><label>Status</label><select name="status" class="form-control"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
-                <div class="col-md-2 form-group"><label>Password</label><input name="password" type="password" class="form-control" required></div>
-                <div class="col-md-2 form-group"><label>Confirm</label><input name="password_confirmation" type="password" class="form-control" required></div>
-                <div class="col-12"><button class="btn btn-primary btn-sm">Create User</button></div>
+                <input type="hidden" name="role" value="{{ $context === 'owner' ? 'shop_owner' : 'staff' }}">
+
+                <div class="col-md-3 form-group"><label>Name</label><input name="name" class="form-control" value="{{ old('name') }}" required></div>
+                <div class="col-md-3 form-group"><label>Email</label><input name="email" type="email" class="form-control" value="{{ old('email') }}" required></div>
+                <div class="col-md-3 form-group"><label>Profile Photo</label><input name="avatar" type="file" class="form-control" accept="image/*"><small class="text-muted">Optional</small></div>
+
+                @if($context === 'owner')
+                    <div class="col-md-3 form-group">
+                        <label>Country</label>
+                        <div class="d-flex align-items-center" style="gap:8px;">
+                            <img id="countryFlagPreview" src="" alt="" style="width:28px;height:19px;object-fit:cover;border:1px solid #ddd;border-radius:3px;display:none;" onerror="this.style.display='none'">
+                            <select name="country_code" id="countrySelect" class="form-control" required>
+                                <option value="">Select country</option>
+                                @foreach($countries as $code => $cfg)
+                                    <option value="{{ $code }}"
+                                        data-flag="{{ asset('assets/img/flags/'.($cfg['flag'] ?? strtolower($code).'.png')) }}"
+                                        {{ old('country_code') === $code ? 'selected' : '' }}>
+                                        {{ \App\Support\Locales::flagEmoji($code) }} {{ $cfg['name'] }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <small class="text-muted">Flag &amp; name from active countries in Settings.</small>
+                    </div>
+                @endif
+
+                <div class="{{ $context === 'owner' ? 'col-md-3' : 'col-md-2' }} form-group">
+                    <label>Status</label>
+                    <select name="status" class="form-control"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+                </div>
+                <div class="{{ $context === 'owner' ? 'col-md-3' : 'col-md-2' }} form-group"><label>Password</label><input name="password" type="password" class="form-control" required></div>
+                <div class="{{ $context === 'owner' ? 'col-md-3' : 'col-md-2' }} form-group"><label>Confirm</label><input name="password_confirmation" type="password" class="form-control" required></div>
+
+                @if($context === 'staff')
+                    <div class="col-md-3 form-group">
+                        <label>Country</label>
+                        @php $ownerCountryCode = $actor->effectiveCountryCode(); @endphp
+                        @php $ownerCountry = \App\Support\CountryConfig::get($ownerCountryCode); @endphp
+                        <div class="d-flex align-items-center" style="gap:8px;">
+                            <img src="{{ asset('assets/img/flags/'.($ownerCountry['flag'] ?? strtolower((string) $ownerCountryCode).'.png')) }}" alt="" style="width:28px;height:19px;object-fit:cover;border:1px solid #ddd;border-radius:3px;" onerror="this.style.display='none'">
+                            <input type="text" class="form-control" value="{{ \App\Support\Locales::flagEmoji($ownerCountryCode) }} {{ $ownerCountry['name'] ?? '' }}" disabled>
+                        </div>
+                        <small class="text-muted">Inherited from your shop (set by super admin).</small>
+                    </div>
+                    <div class="col-12 form-group">
+                        <label class="d-block mb-1">Module Access</label>
+                        <div class="d-flex flex-wrap" style="gap:6px 14px;">
+                            @foreach($modules as $key => $label)
+                                @continue(in_array($key, ['settings', 'users']))
+                                <label class="mb-0 small">
+                                    <input type="checkbox" name="permissions[{{ $key }}]" value="1"
+                                        {{ $key === 'dashboard' ? 'checked disabled' : (old('permissions.'.$key) ? 'checked' : '') }}>
+                                    {{ $label }}
+                                </label>
+                                @if($key === 'dashboard')
+                                    <input type="hidden" name="permissions[{{ $key }}]" value="1">
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if ($errors->any())
+                    <div class="col-12">
+                        <div class="alert alert-danger mb-2">
+                            <ul class="mb-0">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                @endif
+
+                <div class="col-12"><button class="btn btn-primary btn-sm">{{ $context === 'owner' ? 'Create Shop Owner' : 'Create Staff' }}</button></div>
             </form>
         </div>
     </div>
 
     <div class="card">
-        <div class="card-header"><h5 class="card-title mb-0">Existing Users</h5></div>
+        <div class="card-header"><h5 class="card-title mb-0">{{ $context === 'owner' ? 'Existing Shop Owners' : 'Existing Staff' }}</h5></div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>Photo</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Module Access</th><th>Action</th></tr></thead>
-                    <tbody>
-                    @foreach($users as $u)
-                        <tr>
-                            <td><img src="{{ $u->avatarUrl() }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;"></td>
-                            <td>{{ $u->name }}</td>
-                            <td>{{ $u->email }}</td>
-                            @if($u->isSuperAdmin())
-                                <td><span class="badge bg-dark">Super Admin</span></td>
-                                <td><span class="badge bg-success">Active</span></td>
-                                <td><span class="text-muted small"><i class="fa fa-shield"></i> Full system access</span></td>
-                                <td><span class="text-muted small"><i class="fa fa-lock"></i> Protected</span></td>
-                            @else
+                    @if($context === 'owner')
+                        <thead><tr><th>Photo</th><th>Name</th><th>Email</th><th>Country</th><th>Staff</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody>
+                        @forelse($users as $u)
+                            @php $country = \App\Support\CountryConfig::get($u->country_code); @endphp
+                            <tr>
+                                <td><img src="{{ $u->avatarUrl() }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;"></td>
+                                <td>{{ $u->name }}</td>
+                                <td>{{ $u->email }}</td>
                                 <td>
+                                    <span class="country-pill">
+                                        <img src="{{ asset('assets/img/flags/'.($country['flag'] ?? strtolower((string) $u->country_code).'.png')) }}" alt="" style="width:20px;height:14px;object-fit:cover;border:1px solid #ddd;border-radius:2px;" onerror="this.style.display='none'">
+                                        {{ \App\Support\Locales::flagEmoji($u->country_code) }} {{ $country['name'] ?? $u->country_code }}
+                                    </span>
+                                </td>
+                                <td><span class="badge bg-light text-dark">{{ $u->staff_members_count ?? 0 }}</span></td>
+                                <td colspan="2">
+                                    <form method="POST" action="{{ route('settings.users.update', $u) }}" class="d-flex flex-wrap align-items-center" style="gap:8px;">
+                                        @csrf
+                                        @method('PUT')
+                                        <select name="country_code" class="form-control form-control-sm" style="width:150px;">
+                                            @foreach($countries as $code => $cfg)
+                                                <option value="{{ $code }}" {{ strtoupper((string)$u->country_code) === $code ? 'selected' : '' }}>
+                                                    {{ \App\Support\Locales::flagEmoji($code) }} {{ $cfg['name'] }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        <div class="status-control">
+                                            @php $isActive = ($u->status ?? 'active') === 'active'; @endphp
+                                            <label class="status-switch mb-0" title="Change status">
+                                                <input type="hidden" name="status" value="inactive">
+                                                <input type="checkbox" name="status" value="active" class="status-toggle"
+                                                    data-confirm="1" data-user="{{ $u->name }}" {{ $isActive ? 'checked' : '' }}>
+                                                <span class="status-slider"></span>
+                                            </label>
+                                            <span class="status-badge badge {{ $isActive ? 'bg-success' : 'bg-secondary' }}">
+                                                {{ $isActive ? 'Active' : 'Inactive' }}
+                                            </span>
+                                        </div>
+                                        <button class="btn btn-primary btn-sm">Save</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="text-center text-muted py-3">No shop owners yet.</td></tr>
+                        @endforelse
+                        </tbody>
+                    @else
+                        <thead><tr><th>Photo</th><th>Name</th><th>Email</th><th>Status</th><th>Module Access</th><th>Action</th></tr></thead>
+                        <tbody>
+                        @forelse($users as $u)
+                            <tr>
+                                <td><img src="{{ $u->avatarUrl() }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;"></td>
+                                <td>{{ $u->name }}</td>
+                                <td>{{ $u->email }}</td>
+                                <td colspan="3">
                                     <form method="POST" action="{{ route('settings.users.update', $u) }}">
                                         @csrf
                                         @method('PUT')
-                                        <select name="role" class="form-control form-control-sm mb-1">
-                                            <option value="shop_owner" {{ $u->role==='shop_owner' ? 'selected' : '' }}>Shop Owner</option>
-                                            <option value="staff" {{ $u->role==='staff' ? 'selected' : '' }}>Staff</option>
-                                        </select>
+                                        <div class="row g-2 align-items-start">
+                                            <div class="col-lg-3">
+                                                <div class="status-control">
+                                                    @php $isActive = ($u->status ?? 'active') === 'active'; @endphp
+                                                    <label class="status-switch mb-0" title="Change status">
+                                                        <input type="hidden" name="status" value="inactive">
+                                                        <input type="checkbox" name="status" value="active" class="status-toggle"
+                                                            data-confirm="1" data-user="{{ $u->name }}" {{ $isActive ? 'checked' : '' }}>
+                                                        <span class="status-slider"></span>
+                                                    </label>
+                                                    <span class="status-badge badge {{ $isActive ? 'bg-success' : 'bg-secondary' }}">
+                                                        {{ $isActive ? 'Active' : 'Inactive' }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="col-lg-7">
+                                                @php $perms = is_array($u->permissions) ? $u->permissions : []; @endphp
+                                                <div class="d-flex flex-wrap" style="gap:6px 10px;">
+                                                    @foreach($modules as $key => $label)
+                                                        @continue(in_array($key, ['settings', 'users']))
+                                                        <label class="mb-0 small">
+                                                            <input type="checkbox" name="permissions[{{ $key }}]" value="1"
+                                                                {{ ($perms[$key] ?? ($globalModules[$key] ?? true)) ? 'checked' : '' }}
+                                                                {{ $key === 'dashboard' ? 'disabled' : '' }}>
+                                                            {{ $label }}
+                                                        </label>
+                                                        @if($key === 'dashboard')
+                                                            <input type="hidden" name="permissions[{{ $key }}]" value="1">
+                                                        @endif
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                            <div class="col-lg-2">
+                                                <button class="btn btn-primary btn-sm w-100">Save</button>
+                                            </div>
+                                        </div>
+                                    </form>
                                 </td>
-                                <td>
-                                    <div class="status-control">
-                                        @php $isActive = ($u->status ?? 'active') === 'active'; @endphp
-                                        <label class="status-switch mb-0" title="Change status">
-                                            <input type="hidden" name="status" value="inactive">
-                                            <input type="checkbox" name="status" value="active" class="status-toggle"
-                                                data-confirm="1" data-user="{{ $u->name }}" {{ $isActive ? 'checked' : '' }}>
-                                            <span class="status-slider"></span>
-                                        </label>
-                                        <span class="status-badge badge {{ $isActive ? 'bg-success' : 'bg-secondary' }}">
-                                            {{ $isActive ? 'Active' : 'Inactive' }}
-                                        </span>
-                                    </div>
-                                </td>
-                                <td style="min-width:320px">
-                                    @php $perms = is_array($u->permissions) ? $u->permissions : []; @endphp
-                                    <div class="d-flex flex-wrap" style="gap:6px 10px;">
-                                        @foreach($modules as $key => $label)
-                                            <label class="mb-0 small">
-                                                <input type="checkbox" name="permissions[{{ $key }}]" value="1" {{ ($perms[$key] ?? ($globalModules[$key] ?? true)) ? 'checked' : '' }}>
-                                                {{ $label }}
-                                            </label>
-                                        @endforeach
-                                    </div>
-                                </td>
-                                <td><button class="btn btn-primary btn-sm">Save</button></form></td>
-                            @endif
-                        </tr>
-                    @endforeach
-                    </tbody>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="text-center text-muted py-3">No staff yet. Create your first staff member above.</td></tr>
+                        @endforelse
+                        </tbody>
+                    @endif
                 </table>
             </div>
         </div>
@@ -141,7 +268,7 @@
                         <div class="d-flex" style="gap: 8px;">
                             <i class="fa fa-info-circle mt-1"></i>
                             <div class="small">
-                                <strong>Info:</strong> Inactive users login nahi kar payenge. Active karne par access turant wapas aa jayega.
+                                <strong>Info:</strong> Inactive users cannot login. Activating restores access immediately.
                             </div>
                         </div>
                     </div>
@@ -183,8 +310,8 @@
                 toggle.checked = !isActive;
                 pending = { toggle: toggle, active: isActive, form: toggle.closest('form') };
                 var name = toggle.getAttribute('data-user') || 'this user';
-                msgEl.innerHTML = 'Kya aap <strong>' + esc(name) + '</strong> ko <strong>' +
-                    (isActive ? 'Active' : 'Inactive') + '</strong> mark karna chahte hain?';
+                msgEl.innerHTML = 'Do you want to mark <strong>' + esc(name) + '</strong> as <strong>' +
+                    (isActive ? 'Active' : 'Inactive') + '</strong>?';
                 confirmBtn.className = 'btn btn-sm ' + (isActive ? 'btn-success' : 'btn-danger');
                 confirmBtn.textContent = isActive ? 'Yes, Activate' : 'Yes, Deactivate';
                 modal.show();
@@ -211,6 +338,29 @@
     modalEl.addEventListener('hidden.bs.modal', function () {
         pending = null;
     });
+})();
+
+(function () {
+    var select = document.getElementById('countrySelect');
+    var preview = document.getElementById('countryFlagPreview');
+    if (!select || !preview) {
+        return;
+    }
+
+    function sync() {
+        var option = select.options[select.selectedIndex];
+        var src = option ? option.getAttribute('data-flag') : '';
+        if (src) {
+            preview.src = src;
+            preview.style.display = 'inline-block';
+        } else {
+            preview.removeAttribute('src');
+            preview.style.display = 'none';
+        }
+    }
+
+    select.addEventListener('change', sync);
+    sync();
 })();
 </script>
 @endpush

@@ -2,21 +2,9 @@
     $currentUser = auth()->user();
     $unreadCount = $currentUser ? $currentUser->unreadNotifications()->count() : 0;
     $navNotifications = $currentUser ? $currentUser->notifications()->latest()->take(5)->get() : collect();
-    $locale = app()->getLocale();
-    $languages = [
-        'en' => ['label' => __('ui.english'), 'flag' => 'us'],
-        'fr' => ['label' => __('ui.french'), 'flag' => 'fr'],
-        'es' => ['label' => __('ui.spanish'), 'flag' => 'es'],
-        'de' => ['label' => __('ui.german'), 'flag' => 'de'],
-    ];
-    $currentLanguage = $languages[$locale] ?? $languages['en'];
     $appName = \App\Models\AppSetting::getValue('app_name', config('app.name', 'KhanLedger'));
     $appLogo = \App\Models\AppSetting::getValue('app_logo', 'assets/img/logo.png');
     $appLogoUrl = asset($appLogo).($appLogo === 'assets/img/logo.png' ? '?v=3' : '');
-    $navCountries = \App\Support\CountryConfig::active();
-    $selectedCountryCode = strtoupper($currentUser?->preferences['country_code'] ?? 'SA');
-    $selectedCountry = $navCountries[$selectedCountryCode] ?? ($navCountries['IN'] ?? reset($navCountries));
-    $selectedCountryCode = $selectedCountry['code'] ?? $selectedCountryCode;
 @endphp
 
 <div class="header">
@@ -53,40 +41,6 @@
 
 
     <ul class="nav nav-tabs user-menu">
-
-        @if($currentUser && \App\Support\Access::can($currentUser, 'settings'))
-        <li class="nav-item dropdown has-arrow flag-nav">
-            <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button" title="Country">
-                <img src="{{ asset('assets/img/flags/'.($selectedCountry['flag'] ?? strtolower($selectedCountryCode).'.png')) }}" alt="" height="20" onerror="this.style.display='none'">
-                <span>{{ $selectedCountry['name'] ?? $selectedCountryCode }}</span>
-            </a>
-            <div class="dropdown-menu dropdown-menu-right">
-                @foreach ($navCountries as $code => $country)
-                    <a href="{{ route('settings.edit') }}#country-{{ $code }}" class="dropdown-item {{ strtoupper($selectedCountryCode) === strtoupper($code) ? 'active' : '' }}">
-                        <img src="{{ asset('assets/img/flags/'.($country['flag'] ?? strtolower($code).'.png')) }}" alt="" height="16" onerror="this.style.display='none'">
-                        {{ $country['name'] }}
-                    </a>
-                @endforeach
-            </div>
-        </li>
-        @endif
-
-        <li class="nav-item dropdown has-arrow flag-nav">
-            <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button">
-                <img src="{{ asset('assets/img/flags/'.$currentLanguage['flag'].'.png') }}" alt="" height="20">
-                <span>{{ $currentLanguage['label'] }}</span>
-            </a>
-            <div class="dropdown-menu dropdown-menu-right">
-                @foreach ($languages as $code => $language)
-                    <a href="{{ route('language.switch', $code) }}"
-                        class="dropdown-item {{ $locale === $code ? 'active' : '' }}">
-                        <img src="{{ asset('assets/img/flags/'.$language['flag'].'.png') }}" alt="" height="16">
-                        {{ $language['label'] }}
-                    </a>
-                @endforeach
-            </div>
-        </li>
-
 
         @if($currentUser && \App\Support\Access::can($currentUser, 'notifications'))
         <li class="nav-item dropdown">

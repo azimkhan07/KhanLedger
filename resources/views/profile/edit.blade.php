@@ -64,6 +64,35 @@
                             </div>
                         </div>
 
+                        <h6 class="mt-3">{{ __('ui.language') }} &amp; {{ __('ui.country') }}</h6>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>{{ __('ui.language') }}</label>
+                                    @php($localeOptions = \App\Support\Locales::optionsFor($user))
+                                    <select name="locale" class="form-control">
+                                        @foreach ($localeOptions as $code => $meta)
+                                            <option value="{{ $code }}" {{ ($user->preferences['locale'] ?? app()->getLocale()) === $code ? 'selected' : '' }}>
+                                                {{ $meta['flag'] }} {{ $meta['label'] }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if(count($localeOptions) <= 2)
+                                        <small class="text-muted">Arabic accounts use Arabic + English only.</small>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>{{ __('ui.country') }}</label>
+                                    @php($profileCountry = \App\Support\CountryConfig::get($user->effectiveCountryCode()))
+                                    <input type="text" class="form-control" value="{{ \App\Support\Locales::flagEmoji($user->effectiveCountryCode()) }} {{ $profileCountry['name'] ?? '' }}" disabled>
+                                    <small class="text-muted">Assigned by the super admin.</small>
+                                </div>
+                            </div>
+                        </div>
+
                         <h6 class="mt-3">{{ __('ui.change_password') }}</h6>
                         <hr>
                         <div class="row">

@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Middleware\SetLocale;
+use App\Support\Locales;
 use Illuminate\Http\Request;
 
 class LanguageController extends Controller
 {
     public function __invoke(Request $request, string $locale)
     {
-        abort_unless(in_array($locale, SetLocale::LOCALES, true), 404);
+        abort_unless(in_array($locale, Locales::allowedFor($request->user()), true), 404);
 
         $request->session()->put('locale', $locale);
 

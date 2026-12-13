@@ -12,6 +12,7 @@
             <div class="col-auto">
                 <a href="{{ route('settings.audit') }}" class="btn btn-outline-secondary btn-sm me-1">Audit Trail</a>
                 <a href="{{ route('settings.errors') }}" class="btn btn-outline-danger btn-sm me-1">System Errors</a>
+                <a href="{{ route('settings.errors.report') }}" class="btn btn-outline-success btn-sm me-1">Fixed Errors Report</a>
                 <a href="{{ route('settings.users.index') }}" class="btn btn-outline-primary btn-sm">Users & Access</a>
             </div>
             @endif
@@ -58,24 +59,33 @@
                                 <div class="form-group">
                                     <label>{{ __('ui.language') }}</label>
                                     <select name="locale" class="form-control">
-                                        @foreach (['en' => 'English', 'fr' => 'French', 'es' => 'Spanish', 'de' => 'German'] as $value => $label)
+                                        @foreach (($locales ?? []) as $value => $meta)
                                             <option value="{{ $value }}"
                                                 {{ old('locale', $preferences['locale'] ?? app()->getLocale()) === $value ? 'selected' : '' }}>
-                                                {{ $label }}
+                                                {{ $meta['flag'] }} {{ $meta['label'] }}
                                             </option>
                                         @endforeach
                                     </select>
+                                    @if(count($locales ?? []) <= 2)
+                                        <small class="text-muted">This account is limited to Arabic + English.</small>
+                                    @endif
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>Default Country</label>
-                                    <select name="country_code" id="default_country_code" class="form-control">
-                                        @foreach(($countries ?? []) as $code => $cfg)
-                                            <option value="{{ $code }}" data-currency="{{ $cfg['currency'] }}" {{ old('country_code', $preferences['country_code'] ?? 'OTHER') === $code ? 'selected' : '' }}>{{ $cfg['name'] }}</option>
-                                        @endforeach
-                                    </select>
-                                    <small class="text-muted">Only admin-allowed active countries appear here.</small>
+                                    <label>{{ __('ui.country') }}</label>
+                                    @if(auth()->user()?->isSuperAdmin())
+                                        <select name="country_code" id="default_country_code" class="form-control">
+                                            @foreach(($countries ?? []) as $code => $cfg)
+                                                <option value="{{ $code }}" data-currency="{{ $cfg['currency'] }}" {{ old('country_code', $preferences['country_code'] ?? 'OTHER') === $code ? 'selected' : '' }}>{{ \App\Support\Locales::flagEmoji($code) }} {{ $cfg['name'] }}</option>
+                                            @endforeach
+                                        </select>
+                                        <small class="text-muted">Only admin-allowed active countries appear here.</small>
+                                    @else
+                                        @php($currentCountry = \App\Support\CountryConfig::get($preferences['country_code'] ?? auth()->user()->country_code))
+                                        <input type="text" class="form-control" value="{{ \App\Support\Locales::flagEmoji($preferences['country_code'] ?? auth()->user()->country_code) }} {{ $currentCountry['name'] ?? '' }}" disabled>
+                                        <small class="text-muted">Country is assigned by the super admin.</small>
+                                    @endif
                                 </div>
                             </div>
                             <div class="col-md-4">

@@ -1,0 +1,167 @@
+/* Right-to-left (Arabic) overrides for KhanLedger */
+[dir="rtl"] body {
+    direction: rtl;
+    text-align: right;
+}
+
+/* Layout */
+[dir="rtl"] .sidebar {
+    left: auto;
+    right: 0;
+    border-top-right-radius: 0;
+    border-top-left-radius: 20px;
+}
+
+[dir="rtl"] .page-wrapper {
+    margin-left: 0;
+    margin-right: 240px;
+}
+
+[dir="rtl"] .header .header-left,
+[dir="rtl"] .header-left {
+    float: right;
+}
+
+[dir="rtl"] .user-menu {
+    float: left;
+    padding-right: 0;
+    padding-left: 20px;
+}
+
+[dir="rtl"] .top-nav-search {
+    float: right;
+    margin-left: 0;
+    margin-right: 15px;
+}
+
+[dir="rtl"] .mobile_btn {
+    float: right;
+    left: auto;
+    right: 0;
+}
+
+[dir="rtl"] .menu-title {
+    text-align: right;
+}
+
+[dir="rtl"] .sidebar-menu ul li a i {
+    margin-right: 0;
+    margin-left: 10px;
+    text-align: right;
+}
+
+[dir="rtl"] .sidebar-menu ul li a {
+    text-align: right;
+}
+
+/* Dropdowns */
+[dir="rtl"] .dropdown-menu-right {
+    left: 0;
+    right: auto;
+}
+
+[dir="rtl"] .user-menu .dropdown-menu {
+    left: 0;
+    right: auto;
+    text-align: right;
+}
+
+[dir="rtl"] .dropdown-item {
+    text-align: right;
+}
+
+/* Tables & typography */
+[dir="rtl"] th,
+[dir="rtl"] td {
+    text-align: right;
+}
+
+[dir="rtl"] .text-end {
+    text-align: left !important;
+}
+
+[dir="rtl"] .text-start {
+    text-align: right !important;
+}
+
+[dir="rtl"] .float-end {
+    float: left !important;
+}
+
+[dir="rtl"] .float-start {
+    float: right !important;
+}
+
+/* Spacing utilities (bootstrap 5) */
+[dir="rtl"] .ms-0 { margin-left: 0 !important; margin-right: 0 !important; }
+[dir="rtl"] .ms-1 { margin-left: 0 !important; margin-right: .25rem !important; }
+[dir="rtl"] .ms-2 { margin-left: 0 !important; margin-right: .5rem !important; }
+[dir="rtl"] .ms-3 { margin-left: 0 !important; margin-right: 1rem !important; }
+[dir="rtl"] .ms-4 { margin-left: 0 !important; margin-right: 1.5rem !important; }
+[dir="rtl"] .ms-5 { margin-left: 0 !important; margin-right: 3rem !important; }
+[dir="rtl"] .ms-auto { margin-left: 0 !important; margin-right: auto !important; }
+
+[dir="rtl"] .me-0 { margin-right: 0 !important; margin-left: 0 !important; }
+[dir="rtl"] .me-1 { margin-right: 0 !important; margin-left: .25rem !important; }
+[dir="rtl"] .me-2 { margin-right: 0 !important; margin-left: .5rem !important; }
+[dir="rtl"] .me-3 { margin-right: 0 !important; margin-left: 1rem !important; }
+[dir="rtl"] .me-4 { margin-right: 0 !important; margin-left: 1.5rem !important; }
+[dir="rtl"] .me-5 { margin-right: 0 !important; margin-left: 3rem !important; }
+[dir="rtl"] .me-auto { margin-right: 0 !important; margin-left: auto !important; }
+
+[dir="rtl"] .ps-1 { padding-left: 0 !important; padding-right: .25rem !important; }
+[dir="rtl"] .ps-2 { padding-left: 0 !important; padding-right: .5rem !important; }
+[dir="rtl"] .ps-3 { padding-left: 0 !important; padding-right: 1rem !important; }
+[dir="rtl"] .pe-1 { padding-right: 0 !important; padding-left: .25rem !important; }
+[dir="rtl"] .pe-2 { padding-right: 0 !important; padding-left: .5rem !important; }
+[dir="rtl"] .pe-3 { padding-right: 0 !important; padding-left: 1rem !important; }
+
+[dir="rtl"] .border-start { border-right: 1px solid #dee2e6 !important; border-left: 0 !important; }
+[dir="rtl"] .border-end { border-left: 1px solid #dee2e6 !important; border-right: 0 !important; }
+
+/* Forms */
+[dir="rtl"] .form-check {
+    padding-right: 1.5em;
+    padding-left: 0;
+}
+
+[dir="rtl"] .form-check .form-check-input {
+    float: right;
+    margin-right: -1.5em;
+    margin-left: 0;
+}
+
+[dir="rtl"] .form-select {
+    background-position: left .75rem center;
+    padding-right: .75rem;
+    padding-left: 2.25rem;
+}
+
+[dir="rtl"] .input-group > :not(:first-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+/* Pagination */
+[dir="rtl"] .pagination {
+    padding-right: 0;
+}
+
+/* Mobile */
+@media (max-width: 991.98px) {
+    [dir="rtl"] .sidebar {
+        margin-left: 0;
+        margin-right: -225px;
+    }
+
+    [dir="rtl"] .page-wrapper {
+        margin-right: 0 !important;
+    }
+}
+
+/* Keep numbers, codes and currencies readable */
+[dir="rtl"] .ltr-value {
+    direction: ltr;
+    display: inline-block;
+    unicode-bidi: embed;
+}

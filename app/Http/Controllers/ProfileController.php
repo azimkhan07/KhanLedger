@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Avatar;
+use App\Support\Locales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -24,6 +26,7 @@ class ProfileController extends Controller
             'current_password' => ['nullable', 'required_with:password', 'string'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'avatar' => ['nullable', 'image', 'max:2048'],
+            'locale' => ['nullable', Rule::in(Locales::allowedFor($user))],
         ]);
 
         if (! empty($data['password'])) {
@@ -40,7 +43,12 @@ class ProfileController extends Controller
         $user->email = $data['email'];
 
         if ($request->hasFile('avatar')) {
-            $user->avatar = \App\Support\Avatar::store($request->file('avatar'));
+            $user->avatar = Avatar::store($request->file('avatar'));
+        }
+
+        if (! empty($data['locale'])) {
+            $user->preferences = array_merge($user->preferences ?? [], ['locale' => $data['locale']]);
+            $request->session()->put('locale', $data['locale']);
         }
 
         $user->save();

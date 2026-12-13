@@ -20,8 +20,8 @@ use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
-use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SuperAdminRegistrationController;
+use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VendorBillController;
@@ -55,13 +55,17 @@ Route::middleware('auth')->group(function () {
             Route::post('settings/countries', [SettingsController::class, 'storeCountry'])->name('settings.countries.store');
             Route::delete('settings/countries/{code}', [SettingsController::class, 'deleteCountry'])->name('settings.countries.destroy');
             Route::get('settings/errors', [SystemHealthController::class, 'errors'])->name('settings.errors');
+            Route::get('settings/errors/report', [SystemHealthController::class, 'report'])->name('settings.errors.report');
+            Route::get('settings/errors/report/export', [SystemHealthController::class, 'exportReport'])->name('settings.errors.report.export');
+            Route::post('settings/errors/{error}/fix', [SystemHealthController::class, 'markFixed'])->name('settings.errors.fix');
+            Route::post('settings/errors/{error}/reopen', [SystemHealthController::class, 'reopen'])->name('settings.errors.reopen');
             Route::post('settings/errors/clear', [SystemHealthController::class, 'clearErrors'])->name('settings.errors.clear');
             Route::get('settings/audit-logs', [SystemHealthController::class, 'auditLogs'])->name('settings.audit');
             Route::get('settings/backup/config', [SystemHealthController::class, 'backupConfig'])->name('settings.config.backup');
         });
     });
 
-    Route::middleware(['super_admin', 'module:users'])->prefix('settings')->name('settings.')->group(function () {
+    Route::middleware('module:users')->prefix('settings')->name('settings.')->group(function () {
         Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
         Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
         Route::put('users/{user}', [UserManagementController::class, 'update'])->name('users.update');

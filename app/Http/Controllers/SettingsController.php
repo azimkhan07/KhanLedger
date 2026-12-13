@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
 use App\Support\CountryConfig;
+use App\Support\Locales;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -11,33 +12,42 @@ class SettingsController extends Controller
 {
     public function edit()
     {
-        $preferences = auth()->user()->preferences ?? [];
+        $user = auth()->user();
+        $preferences = $user->preferences ?? [];
         $countries = CountryConfig::active();
         $allCountries = CountryConfig::all();
         $activeCodes = CountryConfig::activeCodes() ?? array_keys($allCountries);
+        $locales = Locales::optionsFor($user);
 
-        return view('settings.edit', compact('preferences', 'countries', 'allCountries', 'activeCodes'));
+        return view('settings.edit', compact('preferences', 'countries', 'allCountries', 'activeCodes', 'locales'));
     }
 
     public function update(Request $request)
     {
+        $user = $request->user();
+
         $data = $request->validate([
-            'locale' => ['required', Rule::in(['en', 'fr', 'es', 'de'])],
+            'locale' => ['required', Rule::in(Locales::allowedFor($user))],
             'org_id' => ['nullable', 'string', 'max:50'],
-            'country_code' => ['nullable', 'string', 'max:10'],
+            'country_code' => ['nullable', Rule::in(array_keys(CountryConfig::active()))],
             'currency' => ['nullable', 'string', 'max:10'],
             'payment_term' => ['nullable', 'string', 'max:50'],
             'app_name' => ['nullable', 'string', 'max:100'],
             'app_logo' => ['nullable', 'image', 'max:1024'],
         ]);
 
-        $user = $request->user();
         $prefs = $data;
         unset($prefs['app_name'], $prefs['app_logo']);
+
+        if (! $user->isSuperAdmin()) {
+            // Country is fixed by the super admin at creation time.
+            unset($prefs['country_code']);
+        }
+
         $user->preferences = array_merge($user->preferences ?? [], $prefs);
         $user->save();
 
-        if ($request->user()->isSuperAdmin()) {
+        if ($user->isSuperAdmin()) {
             if ($request->filled('app_name')) {
                 AppSetting::setValue('app_name', $data['app_name']);
             }
@@ -61,7 +71,9 @@ class SettingsController extends Controller
             'active_countries.*' => ['string', 'max:10'],
         ]);
         $active = array_values(array_unique(array_map('strtoupper', $data['active_countries'] ?? [])));
-        if (!in_array('OTHER', $active, true)) $active[] = 'OTHER';
+        if (! in_array('OTHER', $active, true)) {
+            $active[] = 'OTHER';
+        }
         AppSetting::setValue('active_countries', $active);
 
         return back()->with('success', 'Country availability updated.');
@@ -88,8 +100,6 @@ class SettingsController extends Controller
 
         if ($request->hasFile('flag_file')) {
             $request->file('flag_file')->move(public_path('assets/img/flags'), $flag);
-        } elseif ($request->filled('flag_data_url')) {
-            // optional future
         }
 
         $custom = CountryConfig::custom();
@@ -102,8 +112,8 @@ class SettingsController extends Controller
             'tax_rate_label' => $data['tax_rate_label'] ?: ($data['tax_mode'] === 'gst' ? 'GST Rate %' : 'VAT/Tax %'),
             'tax_mode' => $data['tax_mode'],
             'tax_components' => $data['tax_mode'] === 'gst'
-                ? [['key'=>'cgst','label'=>'CGST %'],['key'=>'sgst','label'=>'SGST %']]
-                : [['key'=>'vat','label'=>$data['tax_rate_label'] ?: 'Tax %']],
+                ? [['key' => 'cgst', 'label' => 'CGST %'], ['key' => 'sgst', 'label' => 'SGST %']]
+                : [['key' => 'vat', 'label' => $data['tax_rate_label'] ?: 'Tax %']],
             'bank_code_label' => $data['bank_code_label'] ?: 'SWIFT / Bank Code',
             'bank_account_label' => $data['bank_account_label'] ?: 'IBAN / Account No.',
             'flag' => $flag,
@@ -111,9 +121,11 @@ class SettingsController extends Controller
         ];
         AppSetting::setValue('custom_countries', $custom);
 
-        // auto-activate
         $active = CountryConfig::activeCodes() ?? array_keys(CountryConfig::all());
-        if (!in_array($code, $active, true)) { $active[] = $code; AppSetting::setValue('active_countries', array_values(array_unique($active))); }
+        if (! in_array($code, $active, true)) {
+            $active[] = $code;
+            AppSetting::setValue('active_countries', array_values(array_unique($active)));
+        }
 
         return back()->with('success', 'Country saved.');
     }
@@ -124,8 +136,11 @@ class SettingsController extends Controller
         $custom = CountryConfig::custom();
         unset($custom[$code]);
         AppSetting::setValue('custom_countries', $custom);
-        $active = array_values(array_filter(CountryConfig::activeCodes() ?? [], fn($c) => strtoupper($c) !== $code));
-        if ($active) AppSetting::setValue('active_countries', $active);
+        $active = array_values(array_filter(CountryConfig::activeCodes() ?? [], fn ($c) => strtoupper($c) !== $code));
+        if ($active) {
+            AppSetting::setValue('active_countries', $active);
+        }
+
         return back()->with('success', 'Custom country removed.');
     }
 }

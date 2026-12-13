@@ -103,10 +103,10 @@
                         <span>{{ __('ui.payment') }}</span></a>
                 </li>
                 @endif
-                @if($u && $u->isSuperAdmin())
+                @if($u && ($u->isSuperAdmin() || $u->isShopOwner()) && \App\Support\Access::can($u, 'users'))
                 <li class="{{ request()->routeIs('settings.users.*') ? 'active' : '' }}">
                     <a href="{{ route('settings.users.index') }}"><i data-feather="shield"></i>
-                        <span>Users & Access</span></a>
+                        <span>{{ $u->isSuperAdmin() ? 'Users & Access' : 'My Staff' }}</span></a>
                 </li>
                 @endif
                 <li>

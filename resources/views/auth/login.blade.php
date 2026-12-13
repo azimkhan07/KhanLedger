@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}" dir="{{ \App\Support\Locales::direction() }}">
 
 <head>
     <meta charset="utf-8">
