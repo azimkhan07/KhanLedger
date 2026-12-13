@@ -328,7 +328,7 @@
     if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) {
         return;
     }
-    var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    var modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
     var msgEl = document.getElementById('statusModalText');
     var confirmBtn = document.getElementById('statusModalConfirm');
     var pending = null;
@@ -409,7 +409,7 @@
         return;
     }
 
-    var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    var modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
     var nameEl = document.getElementById('passwordUserName');
 
     function openFor(btn) {
