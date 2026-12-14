@@ -426,16 +426,39 @@
         }
 
         var country = select.value;
-        var allowed = countryLanguages[country] || Object.keys(countryLanguages);
+        var allowed = countryLanguages[country];
+        if (!allowed || !allowed.length) {
+            allowed = [];
+            languageWrap.querySelectorAll('.language-option').forEach(function (row) {
+                allowed.push(row.getAttribute('data-code'));
+            });
+        }
+
+        var hasCheckedVisible = false;
         languageWrap.querySelectorAll('.language-option').forEach(function (row) {
             var visible = allowed.indexOf(row.getAttribute('data-code')) !== -1;
-            row.style.display = visible ? '' : 'none';
             var box = row.querySelector('input[type="checkbox"]');
-            if (box) {
-                box.disabled = !visible;
-                box.checked = visible && (visible && allowed.length > 0);
+            row.style.display = visible ? '' : 'none';
+            if (box && !visible) {
+                box.checked = false;
+                box.disabled = true;
+            }
+            if (box && visible) {
+                box.disabled = false;
+                if (box.checked) {
+                    hasCheckedVisible = true;
+                }
             }
         });
+
+        if (!hasCheckedVisible) {
+            languageWrap.querySelectorAll('.language-option').forEach(function (row) {
+                var box = row.querySelector('input[type="checkbox"]');
+                if (box && !box.disabled) {
+                    box.checked = true;
+                }
+            });
+        }
     }
 
     select.addEventListener('change', sync);
