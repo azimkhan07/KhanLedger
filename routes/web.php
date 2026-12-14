@@ -37,7 +37,7 @@ Route::post('super-admin/register', [SuperAdminRegistrationController::class, 's
     ->middleware('throttle:20,1')
     ->name('super-admin.register.store');
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth:web,admin')->group(function () {
     Route::get('logout', LogoutController::class)->name('logout');
     Route::get('language/{locale}', LanguageController::class)->name('language.switch');
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');

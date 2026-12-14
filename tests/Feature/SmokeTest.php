@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Admin;
 use App\Models\User;
 use App\Support\Access;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,8 +64,10 @@ class SmokeTest extends TestCase
      */
     public function test_all_super_admin_pages_render(): void
     {
-        $user = User::factory()->create([
-            'role' => 'super_admin',
+        $user = Admin::create([
+            'name' => 'Super Admin',
+            'email' => 'admin'.uniqid().'@example.com',
+            'password' => 'password123',
             'is_super_admin' => true,
             'status' => 'active',
         ]);
@@ -78,8 +81,10 @@ class SmokeTest extends TestCase
 
     public function test_super_admin_cannot_open_client_business_modules(): void
     {
-        $user = User::factory()->create([
-            'role' => 'super_admin',
+        $user = Admin::create([
+            'name' => 'Super Admin',
+            'email' => 'admin'.uniqid().'@example.com',
+            'password' => 'password123',
             'is_super_admin' => true,
             'status' => 'active',
         ]);

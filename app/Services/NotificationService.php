@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Admin;
 use App\Models\NotificationLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class NotificationService
 {
@@ -29,14 +31,13 @@ class NotificationService
 
         try {
             if ($channel === 'mail') {
-                if (!$email) { $status = 'skipped'; $response = 'No email recipient configured.'; }
-                elseif (!config('mail.mailers.smtp.host') && !env('MAIL_HOST')) { $status = 'skipped'; $response = 'MAIL not configured; logged only.'; Log::info('[NotifyMail skipped] '.$subject, compact('email','message','event')); }
+                if (! $email) { $status = 'skipped'; $response = 'No email recipient configured.'; }
+                elseif (! config('mail.mailers.smtp.host') && ! env('MAIL_HOST')) { $status = 'skipped'; $response = 'MAIL not configured; logged only.'; Log::info('[NotifyMail skipped] '.$subject, compact('email','message','event')); }
                 else { Mail::raw($message, function ($m) use ($email, $subject) { $m->to($email)->subject($subject); }); $status = 'sent'; $response = 'Mail sent.'; }
             } elseif ($channel === 'sms') {
-                if (!$phone) { $status = 'skipped'; $response = 'No phone recipient configured.'; }
-                elseif (!env('SMS_PROVIDER_URL') && !env('SMS_PROVIDER_KEY')) { $status = 'skipped'; $response = 'SMS provider not configured; logged only.'; Log::info('[NotifySMS skipped] '.$subject, compact('phone','message','event')); }
+                if (! $phone) { $status = 'skipped'; $response = 'No phone recipient configured.'; }
+                elseif (! env('SMS_PROVIDER_URL') && ! env('SMS_PROVIDER_KEY')) { $status = 'skipped'; $response = 'SMS provider not configured; logged only.'; Log::info('[NotifySMS skipped] '.$subject, compact('phone','message','event')); }
                 else {
-                    // Generic HTTP SMS gateway hook (configure SMS_PROVIDER_URL, SMS_PROVIDER_KEY, SMS_SENDER_ID in .env)
                     $url = env('SMS_PROVIDER_URL');
                     $key = env('SMS_PROVIDER_KEY');
                     if ($url && $key) {
@@ -48,7 +49,7 @@ class NotificationService
                     } else { $status='skipped'; $response='SMS gateway URL/key missing.'; }
                 }
             } elseif ($channel === 'app') {
-                if ($user instanceof User) {
+                if ($user instanceof User || $user instanceof Admin) {
                     $user->notify(new \App\Notifications\SystemAlertNotification([
                         'title' => $subject,
                         'message' => $message,
@@ -72,7 +73,7 @@ class NotificationService
         }
 
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('notification_logs')) {
+            if (Schema::hasTable('notification_logs')) {
                 NotificationLog::create([
                     'channel' => $channel,
                     'event' => $event,
@@ -92,11 +93,20 @@ class NotificationService
 
     public function notifyUsers(string $event, string $subject, string $message, array $options = []): void
     {
-        $users = User::where('status', 'active')->get();
-        foreach ($users as $user) {
+        foreach (User::where('status', 'active')->get() as $user) {
             $this->notify($event, $subject, $message, array_merge($options, [
                 'user' => $user,
                 'email' => $options['email'] ?? $user->email,
+            ]));
+        }
+    }
+
+    public function notifyAdmins(string $event, string $subject, string $message, array $options = []): void
+    {
+        foreach (Admin::where('status', 'active')->get() as $admin) {
+            $this->notify($event, $subject, $message, array_merge($options, [
+                'user' => $admin,
+                'email' => $options['email'] ?? $admin->email,
             ]));
         }
     }

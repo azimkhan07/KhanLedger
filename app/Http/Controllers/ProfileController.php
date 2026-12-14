@@ -20,9 +20,13 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
+        $emailRule = $user instanceof \App\Models\Admin
+            ? Rule::unique('admins')->ignore($user->id)
+            : Rule::unique('users')->ignore($user->id);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:255', $emailRule],
             'current_password' => ['nullable', 'required_with:password', 'string'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'avatar' => ['nullable', 'image', 'max:2048'],

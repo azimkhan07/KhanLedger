@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Language;
 use App\Models\LanguageTranslation;
+use App\Models\Admin;
 use App\Models\User;
 use App\Support\Locales;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,10 +14,12 @@ class LanguageManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function superAdmin(): User
+    private function superAdmin(): Admin
     {
-        return User::factory()->create([
-            'role' => 'super_admin',
+        return Admin::create([
+            'name' => 'Super Admin',
+            'email' => 'admin'.uniqid().'@example.com',
+            'password' => 'password123',
             'is_super_admin' => true,
             'status' => 'active',
         ]);
@@ -27,7 +30,7 @@ class LanguageManagementTest extends TestCase
         $admin = $this->superAdmin();
         $countryId = \App\Models\Country::where('code', 'IN')->value('id');
 
-        $this->actingAs($admin)->post(route('settings.languages.store'), [
+        $this->actingAs($admin, 'admin')->post(route('settings.languages.store'), [
             'code' => 'hi',
             'name' => 'Hindi',
             'native_name' => 'हिन्दी',
@@ -40,7 +43,7 @@ class LanguageManagementTest extends TestCase
         $this->assertContains('hi', Locales::codesForCountry('IN'));
         $this->assertNotContains('hi', Locales::codesForCountry('SA'));
 
-        $this->actingAs($admin)->post(route('settings.languages.words.save', $language), [
+        $this->actingAs($admin, 'admin')->post(route('settings.languages.words.save', $language), [
             'new_key' => 'dashboard',
             'new_value' => 'डैशबोर्ड',
         ])->assertSessionHasNoErrors();
@@ -53,7 +56,7 @@ class LanguageManagementTest extends TestCase
     {
         $admin = $this->superAdmin();
 
-        $this->actingAs($admin)->post(route('settings.users.store'), [
+        $this->actingAs($admin, 'admin')->post(route('settings.users.store'), [
             'name' => 'India Owner',
             'email' => 'india-owner@example.com',
             'password' => 'password123',

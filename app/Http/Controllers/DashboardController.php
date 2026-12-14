@@ -27,7 +27,8 @@ class DashboardController extends Controller
             $revenueChart = ['labels'=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],'values'=>array_fill(0,12,0),'total'=>0.0,'year'=>$selectedYear];
             $system = [
                 'app_name' => \App\Models\AppSetting::getValue('app_name', config('app.name')),
-                'users' => Schema::hasTable('users') ? \App\Models\User::count() : 0,
+                'users' => Schema::hasTable('users') ? \App\Models\User::query()->where('role', 'shop_owner')->count() : 0,
+                'staff' => Schema::hasTable('users') ? \App\Models\User::query()->where('role', 'staff')->count() : 0,
                 'active_countries' => count(\App\Support\CountryConfig::active()),
                 'log_exists' => file_exists(storage_path('logs/laravel.log')),
             ];

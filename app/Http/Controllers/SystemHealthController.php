@@ -170,6 +170,7 @@ class SystemHealthController extends Controller
             'country_languages' => \Illuminate\Support\Facades\DB::table('country_language')->get()->toArray(),
             'language_translations' => \App\Models\LanguageTranslation::query()->get()->toArray(),
             'users' => User::select('id', 'name', 'email', 'role', 'country_code', 'owner_id', 'is_super_admin', 'status', 'permissions', 'preferences', 'allowed_locales')->get(),
+            'admins' => \App\Models\Admin::select('id','name','email','is_super_admin','status','preferences','created_at')->get(),
         ];
         $name = 'khanledger-config-backup-'.now()->format('Ymd-His').'.json';
 

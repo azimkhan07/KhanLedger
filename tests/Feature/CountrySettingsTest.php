@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Country;
+use App\Models\Admin;
 use App\Models\User;
 use App\Support\CountryConfig;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,10 +13,12 @@ class CountrySettingsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function superAdmin(): User
+    private function superAdmin(): Admin
     {
-        return User::factory()->create([
-            'role' => 'super_admin',
+        return Admin::create([
+            'name' => 'Super Admin',
+            'email' => 'admin'.uniqid().'@example.com',
+            'password' => 'password123',
             'is_super_admin' => true,
             'status' => 'active',
         ]);
@@ -25,7 +28,7 @@ class CountrySettingsTest extends TestCase
     {
         $admin = $this->superAdmin();
 
-        $this->actingAs($admin)->post(route('settings.countries.store'), [
+        $this->actingAs($admin, 'admin')->post(route('settings.countries.store'), [
             'code' => 'NG',
             'name' => 'Nigeria',
             'currency' => 'NGN',
@@ -46,7 +49,7 @@ class CountrySettingsTest extends TestCase
         ]);
         $this->assertArrayHasKey('NG', CountryConfig::active());
 
-        $this->actingAs($admin)->post(route('settings.countries.store'), [
+        $this->actingAs($admin, 'admin')->post(route('settings.countries.store'), [
             'code' => 'NG',
             'name' => 'Federal Republic of Nigeria',
             'currency' => 'NGN',
@@ -65,7 +68,7 @@ class CountrySettingsTest extends TestCase
     {
         $admin = $this->superAdmin();
 
-        $this->actingAs($admin)->put(route('settings.countries.active'), [
+        $this->actingAs($admin, 'admin')->put(route('settings.countries.active'), [
             'active_countries' => ['SA', 'OTHER'],
         ])->assertSessionHasNoErrors();
 
@@ -87,7 +90,7 @@ class CountrySettingsTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('settings.countries.destroy', 'SA'))
             ->assertSessionHas('error');
 
@@ -101,7 +104,7 @@ class CountrySettingsTest extends TestCase
             'active' => true,
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('settings.countries.destroy', 'ZZ'))
             ->assertSessionHas('success');
 
@@ -120,7 +123,7 @@ class CountrySettingsTest extends TestCase
             'active' => true,
         ]);
 
-        $this->actingAs($admin)->post(route('settings.users.store'), [
+        $this->actingAs($admin, 'admin')->post(route('settings.users.store'), [
             'name' => 'Lagos Owner',
             'email' => 'lagos@example.com',
             'password' => 'password123',

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\SystemError;
+use App\Models\Admin;
 use App\Models\User;
 use App\Support\ErrorLogger;
 use App\Support\Locales;
@@ -14,10 +15,12 @@ class TenantAndErrorsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function superAdmin(): User
+    private function superAdmin(): Admin
     {
-        return User::factory()->create([
-            'role' => 'super_admin',
+        return Admin::create([
+            'name' => 'Super Admin',
+            'email' => 'admin'.uniqid().'@example.com',
+            'password' => 'password123',
             'is_super_admin' => true,
             'status' => 'active',
         ]);
@@ -36,7 +39,7 @@ class TenantAndErrorsTest extends TestCase
 
     public function test_super_admin_creates_shop_owner_with_country_and_arabic_languages(): void
     {
-        $this->actingAs($this->superAdmin())->post(route('settings.users.store'), [
+        $this->actingAs($this->superAdmin(), 'admin')->post(route('settings.users.store'), [
             'name' => 'Saudi Owner',
             'email' => 'sa-owner@example.com',
             'password' => 'password123',
@@ -57,7 +60,7 @@ class TenantAndErrorsTest extends TestCase
 
     public function test_super_admin_cannot_create_staff(): void
     {
-        $this->actingAs($this->superAdmin())->post(route('settings.users.store'), [
+        $this->actingAs($this->superAdmin(), 'admin')->post(route('settings.users.store'), [
             'name' => 'Sneaky Staff',
             'email' => 'sneaky@example.com',
             'password' => 'password123',
@@ -141,14 +144,14 @@ class TenantAndErrorsTest extends TestCase
 
         $admin = $this->superAdmin();
 
-        $this->actingAs($admin)->put(route('settings.users.password', $owner), [
+        $this->actingAs($admin, 'admin')->put(route('settings.users.password', $owner), [
             'password' => 'ownerpass123',
             'password_confirmation' => 'ownerpass123',
         ])->assertSessionHasNoErrors();
 
         $this->assertTrue(Hash::check('ownerpass123', $owner->fresh()->password));
 
-        $this->actingAs($admin)->put(route('settings.users.password', $staff), [
+        $this->actingAs($admin, 'admin')->put(route('settings.users.password', $staff), [
             'password' => 'nope12345',
             'password_confirmation' => 'nope12345',
         ])->assertForbidden();
@@ -165,7 +168,7 @@ class TenantAndErrorsTest extends TestCase
         $this->assertSame('open', $error->status);
         $this->assertSame(1, $error->occurrences);
 
-        $this->actingAs($admin)->post(route('settings.errors.fix', $error), [
+        $this->actingAs($admin, 'admin')->post(route('settings.errors.fix', $error), [
             'resolution_note' => 'Patched the code',
         ])->assertSessionHasNoErrors();
 
@@ -197,11 +200,11 @@ class TenantAndErrorsTest extends TestCase
             'resolution_note' => 'Done',
         ]);
 
-        $this->actingAs($admin)->get(route('settings.errors.report'))->assertOk()->assertSee('Fixed Errors Report');
-        $this->actingAs($admin)->get(route('settings.errors.report.export', ['format' => 'xls']))
+        $this->actingAs($admin, 'admin')->get(route('settings.errors.report'))->assertOk()->assertSee('Fixed Errors Report');
+        $this->actingAs($admin, 'admin')->get(route('settings.errors.report.export', ['format' => 'xls']))
             ->assertOk()
             ->assertHeader('Content-Type', 'application/vnd.ms-excel; charset=UTF-8');
-        $this->actingAs($admin)->get(route('settings.errors.report.export', ['format' => 'pdf']))
+        $this->actingAs($admin, 'admin')->get(route('settings.errors.report.export', ['format' => 'pdf']))
             ->assertOk();
     }
 }

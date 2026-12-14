@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Models\Admin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -35,31 +35,27 @@ class SuperAdminRegistrationController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', 'unique:admins,email', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
-        $user = User::create([
+        $admin = Admin::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
-            'role' => 'super_admin',
             'is_super_admin' => true,
             'status' => 'active',
-            'permissions' => null,
             'email_verified_at' => now(),
         ]);
 
-        Auth::login($user);
+        Auth::guard('admin')->login($admin);
 
         return redirect()->route('dashboard')->with('success', 'Super admin account created.');
     }
 
     private function superAdminExists(): bool
     {
-        return User::where('is_super_admin', true)
-            ->orWhere('role', 'super_admin')
-            ->exists();
+        return Admin::where('is_super_admin', true)->exists();
     }
 
     private function tokenMatches(Request $request): bool

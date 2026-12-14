@@ -11,7 +11,7 @@ class EnsureModuleAccess
 {
     public function handle(Request $request, Closure $next, string $module): Response
     {
-        $user = $request->user();
+        $user = $request->user() ?? \Illuminate\Support\Facades\Auth::guard('admin')->user() ?? \Illuminate\Support\Facades\Auth::guard('web')->user();
         if (!$user) {
             abort(403);
         }

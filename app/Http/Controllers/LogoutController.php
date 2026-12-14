@@ -8,7 +8,8 @@ class LogoutController extends Controller
 {
     public function __invoke()
     {
-        Auth::logout();
+        Auth::guard('web')->logout();
+        Auth::guard('admin')->logout();
 
         request()->session()->invalidate();
         request()->session()->regenerateToken();

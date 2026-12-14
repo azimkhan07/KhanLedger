@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Language;
+use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 
@@ -147,7 +148,7 @@ class Locales
      * Admin-defined per-user/country mappings take precedence. Built-in
      * country rules are used until a mapping is configured.
      */
-    public static function allowedFor(?User $user): array
+    public static function allowedFor(User|Admin|null $user): array
     {
         $active = self::activeCodes();
 
@@ -188,7 +189,7 @@ class Locales
     /**
      * Ready-to-render choices: code => [label, flag(emoji)].
      */
-    public static function optionsFor(?User $user): array
+    public static function optionsFor(User|Admin|null $user): array
     {
         $out = [];
         foreach (self::allowedFor($user) as $code) {

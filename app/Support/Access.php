@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AppSetting;
+use App\Models\Admin;
 use App\Models\User;
 
 class Access
@@ -39,7 +40,7 @@ class Access
         return array_merge(self::defaults(), array_intersect_key($saved, self::defaults()));
     }
 
-    public static function can(User $user, string $module): bool
+    public static function can(User|Admin $user, string $module): bool
     {
         if (($user->status ?? 'active') !== 'active') {
             return false;

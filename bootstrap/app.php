@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureModuleAccess;
 use App\Http\Middleware\EnsureSuperAdmin;
+use App\Http\Middleware\ResolveAuthGuard;
 use App\Http\Middleware\SetLocale;
 use App\Support\ErrorLogger;
 use Illuminate\Auth\Middleware\Authenticate;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
+            ResolveAuthGuard::class,
             SetLocale::class,
         ]);
 

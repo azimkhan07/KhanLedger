@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -12,13 +13,15 @@ class SuperAdminTest extends TestCase
 
     public function test_user_management_cannot_create_another_super_admin(): void
     {
-        $admin = User::factory()->create([
-            'role' => 'super_admin',
+        $admin = Admin::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => 'password123',
             'is_super_admin' => true,
             'status' => 'active',
         ]);
 
-        $this->actingAs($admin)->post(route('settings.users.store'), [
+        $this->actingAs($admin, 'admin')->post(route('settings.users.store'), [
             'name' => 'Second Admin',
             'email' => 'second@example.com',
             'password' => 'password123',
@@ -27,27 +30,27 @@ class SuperAdminTest extends TestCase
             'status' => 'active',
         ])->assertSessionHasErrors('role');
 
-        $this->assertSame(1, User::where('is_super_admin', true)->count());
+        $this->assertSame(1, Admin::where('is_super_admin', true)->count());
         $this->assertDatabaseMissing('users', ['email' => 'second@example.com']);
     }
 
     public function test_existing_super_admin_cannot_be_demoted(): void
     {
-        $admin = User::factory()->create([
-            'role' => 'super_admin',
+        $admin = Admin::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => 'password123',
             'is_super_admin' => true,
             'status' => 'active',
         ]);
 
-        $this->actingAs($admin)->put(route('settings.users.update', $admin), [
+        $this->actingAs($admin, 'admin')->put(route('settings.users.update', $admin), [
             'role' => 'staff',
             'status' => 'inactive',
-        ])->assertSessionHas('error');
+        ])->assertStatus(404);
 
         $admin->refresh();
-
         $this->assertTrue($admin->isSuperAdmin());
-        $this->assertSame('super_admin', $admin->role);
         $this->assertSame('active', $admin->status);
     }
 
@@ -65,9 +68,8 @@ class SuperAdminTest extends TestCase
             'password_confirmation' => 'password123',
         ])->assertRedirect(route('dashboard'));
 
-        $this->assertDatabaseHas('users', [
+        $this->assertDatabaseHas('admins', [
             'email' => 'owner@example.com',
-            'role' => 'super_admin',
             'is_super_admin' => 1,
         ]);
 
@@ -79,8 +81,10 @@ class SuperAdminTest extends TestCase
     {
         config(['app.super_admin_recovery_token' => 'test-recovery-token']);
 
-        User::factory()->create([
-            'role' => 'super_admin',
+        Admin::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => 'password123',
             'is_super_admin' => true,
             'status' => 'active',
         ]);
@@ -96,8 +100,8 @@ class SuperAdminTest extends TestCase
             'password_confirmation' => 'password123',
         ])->assertRedirect(route('login'));
 
-        $this->assertSame(1, User::where('is_super_admin', true)->count());
-        $this->assertDatabaseMissing('users', ['email' => 'another@example.com']);
+        $this->assertSame(1, Admin::where('is_super_admin', true)->count());
+        $this->assertDatabaseMissing('admins', ['email' => 'another@example.com']);
     }
 
     public function test_recovery_registration_requires_secret_token(): void
@@ -115,6 +119,6 @@ class SuperAdminTest extends TestCase
             'password_confirmation' => 'password123',
         ])->assertNotFound();
 
-        $this->assertSame(0, User::where('is_super_admin', true)->count());
+        $this->assertSame(0, Admin::where('is_super_admin', true)->count());
     }
 }

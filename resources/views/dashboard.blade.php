@@ -7,7 +7,8 @@
     <div class="page-header"><div class="row align-items-center"><div class="col"><h3 class="page-title">Super Admin Dashboard</h3><p class="text-muted mb-0">System control only. Client business data hidden.</p></div></div></div>
     <div class="row">
         <div class="col-md-4"><div class="card"><div class="card-body"><p class="text-muted mb-1">App Name</p><h4 class="mb-0">{{ \App\Models\AppSetting::getValue('app_name', config('app.name')) }}</h4></div></div></div>
-        <div class="col-md-4"><div class="card"><div class="card-body"><p class="text-muted mb-1">Users</p><h4 class="mb-0">{{ \App\Models\User::count() }}</h4></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><p class="text-muted mb-1">Shop Owners</p><h4 class="mb-0">{{ \App\Models\User::where('role','shop_owner')->count() }}</h4></div></div></div>
+                <div class="col-md-4"><div class="card"><div class="card-body"><p class="text-muted mb-1">Staff</p><h4 class="mb-0">{{ \App\Models\User::where('role','staff')->count() }}</h4></div></div></div>
         <div class="col-md-4"><div class="card"><div class="card-body"><p class="text-muted mb-1">Active Countries</p><h4 class="mb-0">{{ count(\App\Support\CountryConfig::active()) }}</h4></div></div></div>
     </div>
     <div class="card"><div class="card-header"><h5 class="card-title mb-0">Quick Actions</h5></div><div class="card-body">

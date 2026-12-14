@@ -71,7 +71,7 @@ class UserManagementController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email', 'unique:admins,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'role' => ['required', Rule::in(['shop_owner'])],
             'country_code' => ['required', Rule::in(array_keys($countries))],
@@ -334,8 +334,8 @@ class UserManagementController extends Controller
         return back()->with('success', 'Global module visibility updated.');
     }
 
-    private function authorizeManager(?User $user): void
+    private function authorizeManager(User|\App\Models\Admin|null $user): void
     {
-        abort_unless($user && ($user->isSuperAdmin() || $user->isShopOwner()), 403);
+        abort_unless($user && (($user instanceof \App\Models\Admin) || $user->isSuperAdmin() || $user->isShopOwner()), 403);
     }
 }
