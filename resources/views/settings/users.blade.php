@@ -91,22 +91,16 @@
                     @php
                         $selectedCountryForLanguages = old('country_code');
                         $defaultLanguageCodes = \App\Support\Locales::codesForCountry($selectedCountryForLanguages);
-                        if ($defaultLanguageCodes === []) {
-                            $defaultLanguageCodes = array_keys($languageOptions);
-                        }
                         $selectedLanguageCodes = old('allowed_locales', $defaultLanguageCodes);
                     @endphp
                     <div class="col-md-3 form-group">
                         <label>Languages</label>
-                        <div id="ownerLanguageOptions" class="d-flex flex-wrap" style="gap:6px 14px; max-height:96px; overflow:auto; border:1px solid #e5e7eb; border-radius:6px; padding:8px;">
+                        <select name="allowed_locales[]" id="ownerLanguageSelect" class="form-control" multiple size="4">
                             @foreach($languageOptions as $code => $meta)
-                                <label class="mb-0 small language-option" data-code="{{ $code }}">
-                                    <input type="checkbox" name="allowed_locales[]" value="{{ $code }}" {{ in_array($code, $selectedLanguageCodes, true) ? 'checked' : '' }}>
-                                    {{ $meta['flag'] }} {{ $meta['label'] }}
-                                </label>
+                                <option class="language-option" value="{{ $code }}" {{ in_array($code, $selectedLanguageCodes, true) ? 'selected' : '' }}>{{ $meta['flag'] }} {{ $meta['label'] }}</option>
                             @endforeach
-                        </div>
-                        <small class="text-muted">Multiple selection. Only languages mapped to the selected country are shown.</small>
+                        </select>
+                        <small class="text-muted" id="ownerLanguageHint">Country mapped languages only. Pehle country languages map karo.</small>
                     </div>
                 @endif
 
@@ -169,7 +163,7 @@
             <div class="table-responsive">
                 <table class="table table-sm mb-0">
                     @if($context === 'owner')
-                        <thead><tr><th>Photo</th><th>Name</th><th>Email</th><th>Country</th><th>Staff</th><th>Status</th><th>Action</th></tr></thead>
+                        <thead><tr><th>Photo</th><th>Name</th><th>Email</th><th>Country</th><th>Languages</th><th>Staff</th><th>Status</th><th>Action</th></tr></thead>
                         <tbody>
                         @forelse($users as $u)
                             @php $country = \App\Support\CountryConfig::get($u->country_code); @endphp
@@ -181,7 +175,7 @@
                                 <td>
                                     <div class="d-flex align-items-center" style="gap:6px;">
                                         <img src="{{ asset('assets/img/flags/'.($country['flag'] ?? strtolower((string) $u->country_code).'.png')) }}" alt="" style="width:22px;height:15px;object-fit:cover;border:1px solid #ddd;border-radius:2px;" onerror="this.style.display='none'">
-                                        <select name="country_code" form="owner-form-{{ $u->id }}" class="form-control form-control-sm" style="min-width:150px;">
+                                        <select name="country_code" form="owner-form-{{ $u->id }}" class="form-control form-control-sm owner-country-select" data-form="owner-form-{{ $u->id }}" style="min-width:150px;">
                                             @foreach($countries as $code => $cfg)
                                                 <option value="{{ $code }}" {{ strtoupper((string) $u->country_code) === $code ? 'selected' : '' }}>
                                                     {{ \App\Support\Locales::flagEmoji($code) }} {{ $cfg['name'] }}
@@ -189,6 +183,23 @@
                                             @endforeach
                                         </select>
                                     </div>
+                                </td>
+                                <td>
+                                    @php
+                                        $ownerCountry = strtoupper((string) $u->country_code);
+                                        $mapped = $countryLanguages[$ownerCountry] ?? [];
+                                        $selectedLocales = is_array($u->allowed_locales) ? $u->allowed_locales : $mapped;
+                                    @endphp
+                                    @php
+                                        $labels = [];
+                                        foreach (($selectedLocales ?: $mapped) as $lc) {
+                                            if (isset($languageOptions[$lc])) { $labels[] = $languageOptions[$lc]['flag'].' '.$languageOptions[$lc]['label']; }
+                                        }
+                                    @endphp
+                                    <div class="small" style="max-width:180px; white-space:normal;">{{ $labels ? implode(', ', $labels) : '—' }}</div>
+                                    @if(empty($mapped))
+                                        <small class="text-danger d-block">Mapped nahi</small>
+                                    @endif
                                 </td>
                                 <td><span class="badge bg-light text-dark">{{ $u->staff_members_count ?? 0 }}</span></td>
                                 <td>
@@ -209,6 +220,7 @@
                                     </form>
                                 </td>
                                 <td class="text-nowrap">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#editOwner{{ $u->id }}">Edit</button>
                                     <button class="btn btn-primary btn-sm" form="owner-form-{{ $u->id }}">Save</button>
                                     <button type="button" class="btn btn-light btn-sm password-btn"
                                         data-action="{{ route('settings.users.password', $u) }}"
@@ -280,6 +292,59 @@
             </div>
         </div>
     </div>
+
+    @if($context === 'owner')
+        @foreach($users as $u)
+            @php
+                $ownerCountry = strtoupper((string) $u->country_code);
+                $mapped = $countryLanguages[$ownerCountry] ?? [];
+                $selectedLocales = is_array($u->allowed_locales) ? $u->allowed_locales : $mapped;
+            @endphp
+            <div class="modal fade" id="editOwner{{ $u->id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <form method="POST" action="{{ route('settings.users.update', $u) }}" class="modal-content" id="owner-edit-form-{{ $u->id }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-header">
+                            <h5 class="modal-title">Edit Owner - {{ $u->name }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-2">
+                                <label class="form-label">Country</label>
+                                <select name="country_code" class="form-control owner-country-select" data-form="owner-edit-form-{{ $u->id }}">
+                                    @foreach($countries as $code => $cfg)
+                                        <option value="{{ $code }}" {{ $ownerCountry === $code ? 'selected' : '' }}>{{ \App\Support\Locales::flagEmoji($code) }} {{ $cfg['name'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">Languages (multiple)</label>
+                                <select name="allowed_locales[]" form="owner-edit-form-{{ $u->id }}" class="form-control owner-language-select" multiple size="5">
+                                    @foreach($languageOptions as $code => $meta)
+                                        @php $visible = !empty($mapped) && in_array($code, $mapped, true); @endphp
+                                        <option value="{{ $code }}" {{ in_array($code, $selectedLocales, true) ? 'selected' : '' }} {{ $visible ? '' : 'hidden disabled' }}>{{ $meta['flag'] }} {{ $meta['label'] }}</option>
+                                    @endforeach
+                                </select>
+                                <small class="text-muted">Sirf selected country ki mapped languages dikhegi. Map nahi hai to pehle Settings &gt; Languages me map karo.</small>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">Status</label>
+                                <select name="status" class="form-control">
+                                    <option value="active" {{ ($u->status ?? 'active') === 'active' ? 'selected' : '' }}>Active</option>
+                                    <option value="inactive" {{ ($u->status ?? 'active') !== 'active' ? 'selected' : '' }}>Inactive</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                            <button class="btn btn-primary btn-sm">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endforeach
+    @endif
 
     <div class="modal fade" id="statusConfirmModal" tabindex="-1" aria-labelledby="statusConfirmLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -403,66 +468,80 @@
 (function () {
     var select = document.getElementById('countrySelect');
     var preview = document.getElementById('countryFlagPreview');
-    if (!select || !preview) {
-        return;
-    }
-
-    var languageWrap = document.getElementById('ownerLanguageOptions');
     var countryLanguages = {!! $countryLanguageJson !!};
+    var ownerLanguage = document.getElementById('ownerLanguageSelect');
+    var ownerHint = document.getElementById('ownerLanguageHint');
 
-    function sync() {
-        var option = select.options[select.selectedIndex];
-        var src = option ? option.getAttribute('data-flag') : '';
-        if (src) {
-            preview.src = src;
-            preview.style.display = 'inline-block';
-        } else {
-            preview.removeAttribute('src');
-            preview.style.display = 'none';
-        }
-
-        if (!languageWrap) {
+    function syncLanguageSelect(langSelect, country) {
+        if (!langSelect) {
             return;
         }
-
-        var country = select.value;
-        var allowed = countryLanguages[country];
-        if (!allowed || !allowed.length) {
-            allowed = [];
-            languageWrap.querySelectorAll('.language-option').forEach(function (row) {
-                allowed.push(row.getAttribute('data-code'));
-            });
-        }
-
-        var hasCheckedVisible = false;
-        languageWrap.querySelectorAll('.language-option').forEach(function (row) {
-            var visible = allowed.indexOf(row.getAttribute('data-code')) !== -1;
-            var box = row.querySelector('input[type="checkbox"]');
-            row.style.display = visible ? '' : 'none';
-            if (box && !visible) {
-                box.checked = false;
-                box.disabled = true;
-            }
-            if (box && visible) {
-                box.disabled = false;
-                if (box.checked) {
-                    hasCheckedVisible = true;
-                }
+        var allowed = countryLanguages[country] || [];
+        var hasAllowed = allowed.length > 0;
+        var visibleCount = 0;
+        Array.prototype.forEach.call(langSelect.options, function (opt) {
+            var code = opt.value;
+            var visible = hasAllowed ? allowed.indexOf(code) !== -1 : false;
+            opt.hidden = !visible;
+            opt.disabled = !visible;
+            if (!visible) {
+                opt.selected = false;
+            } else {
+                visibleCount++;
             }
         });
-
-        if (!hasCheckedVisible) {
-            languageWrap.querySelectorAll('.language-option').forEach(function (row) {
-                var box = row.querySelector('input[type="checkbox"]');
-                if (box && !box.disabled) {
-                    box.checked = true;
-                }
+        if (visibleCount === 0) {
+            Array.prototype.forEach.call(langSelect.options, function (opt) {
+                opt.selected = false;
             });
+        } else {
+            var any = false;
+            Array.prototype.forEach.call(langSelect.options, function (opt) {
+                if (opt.selected && !opt.disabled) any = true;
+            });
+            if (!any) {
+                Array.prototype.forEach.call(langSelect.options, function (opt) {
+                    if (!opt.disabled && !opt.hidden) opt.selected = true;
+                });
+            }
+        }
+        if (ownerHint && langSelect.id === 'ownerLanguageSelect') {
+            ownerHint.textContent = hasAllowed
+                ? 'Country mapped languages only. Multiple select kar sakte ho.'
+                : 'Is country ke liye koi language mapped nahi hai. Pehle Languages me country map karo.';
+            ownerHint.className = 'text-' + (hasAllowed ? 'muted' : 'danger');
         }
     }
 
-    select.addEventListener('change', sync);
+    function sync() {
+        if (select && preview) {
+            var option = select.options[select.selectedIndex];
+            var src = option ? option.getAttribute('data-flag') : '';
+            if (src) {
+                preview.src = src;
+                preview.style.display = 'inline-block';
+            } else {
+                preview.removeAttribute('src');
+                preview.style.display = 'none';
+            }
+        }
+        syncLanguageSelect(ownerLanguage, select ? select.value : '');
+    }
+
+    if (select) {
+        select.addEventListener('change', sync);
+    }
     sync();
+
+    document.querySelectorAll('.owner-country-select').forEach(function (countrySelect) {
+        var formId = countrySelect.getAttribute('data-form');
+        var langSelect = document.querySelector('.owner-language-select[form="' + formId + '"]');
+        function syncRow() {
+            syncLanguageSelect(langSelect, countrySelect.value);
+        }
+        countrySelect.addEventListener('change', syncRow);
+        syncRow();
+    });
 })();
 
 (function () {
