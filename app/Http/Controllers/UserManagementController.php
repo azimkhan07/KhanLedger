@@ -299,7 +299,7 @@ class UserManagementController extends Controller
         $allowed = \App\Support\Locales::codesForCountry($countryCode);
 
         if ($allowed === []) {
-            $allowed = \App\Support\Locales::activeCodes();
+            return [];
         }
 
         $selected = array_values(array_unique(array_filter(array_map('strtolower', $requested))));
@@ -308,7 +308,9 @@ class UserManagementController extends Controller
             return $allowed;
         }
 
-        return array_values(array_intersect($selected, $allowed));
+        $selected = array_values(array_intersect($selected, $allowed));
+
+        return $selected === [] ? $allowed : $selected;
     }
 
     public function updateModuleVisibility(Request $request)
