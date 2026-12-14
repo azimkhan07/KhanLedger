@@ -2,7 +2,7 @@
 @section('title','Credit / Debit Notes - KhanLedger')
 @push('styles')<link rel="stylesheet" href="{{ asset('assets/plugins/datatables/datatables.min.css') }}" />@endpush
 @section('content')
-<div class="page-header"><div class="row align-items-center"><div class="col"><h3 class="page-title">Credit / Debit Notes</h3></div><div class="col-auto"><a href="{{ route('accounting.notes.create') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add Note</a></div></div></div>
+<div class="page-header"><div class="row align-items-center"><div class="col"><h3 class="page-title">Credit / Debit Notes</h3></div><div class="col-auto"><a href="{{ route('accounting.notes.create') }}" class="btn btn-sm btn-primary"><i class="fas fa-plus"></i> Add Note</a></div></div></div>
 <div class="card card-table"><div class="card-body"><div class="table-responsive">
 <table class="table table-center table-hover datatable"><thead class="thead-light"><tr><th>#</th><th>Date</th><th>Type</th><th>Party</th><th>Invoice</th><th>Amount</th><th>Tax</th><th>Total</th><th>Reason</th></tr></thead><tbody>
 @foreach($notes as $n)

@@ -22,24 +22,24 @@
                 <h3 class="page-title">Invoice Details</h3>
             </div>
             <div class="col-auto">
-                <a href="{{ route('invoice.index') }}" class="btn btn-outline-secondary me-1">
+                <a href="{{ route('invoice.index') }}" class="btn btn-sm btn-outline-secondary me-1">
                     <i class="fa fa-angle-double-left"></i>
                 </a>
-                <a href="{{ route('invoice.create') }}" class="btn btn-primary me-1">
+                <a href="{{ route('invoice.create') }}" class="btn btn-sm btn-primary me-1">
                     <i class="fas fa-plus"></i>
                 </a>
                 @if ($voucher)
-                    <a href="{{ route('accounting.vouchers.show', $voucher->id) }}" class="btn btn-outline-success me-1"
+                    <a href="{{ route('accounting.vouchers.show', $voucher->id) }}" class="btn btn-sm btn-outline-success me-1"
                         title="Accounting Voucher">
                         <i class="fas fa-filKhanLedger-dollar"></i> Voucher
                     </a>
                 @endif
                 <a href="{{ route('invoice.print.a4', $invoice->invoice_id) }}" target="_blank"
-                    class="btn btn-outline-primary me-1" title="Print A4">
+                    class="btn btn-sm btn-outline-primary me-1" title="Print A4">
                     <i class="fas fa-print"></i> A4
                 </a>
                 <a href="{{ route('invoice.print.thermal', $invoice->invoice_id) }}" target="_blank"
-                    class="btn btn-outline-secondary" title="Print 80mm thermal">
+                    class="btn btn-sm btn-outline-secondary" title="Print 80mm thermal">
                     <i class="fas fa-receipt"></i> 80mm
                 </a>
             </div>

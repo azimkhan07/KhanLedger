@@ -150,10 +150,10 @@
                             <span class="fw-semibold">Grand Total</span>
                             <strong class="text-primary fs-5" id="summary-total">0.00</strong>
                         </div>
-                        <button type="submit" class="btn btn-primary w-100 mt-3">
+                        <button type="submit" class="btn btn-sm btn-primary w-100 mt-3">
                             <i data-feather="save"></i> Save Sales Order
                         </button>
-                        <a href="{{ route('sales-order.index') }}" class="btn btn-outline-secondary w-100 mt-2">
+                        <a href="{{ route('sales-order.index') }}" class="btn btn-sm btn-outline-secondary w-100 mt-2">
                             Cancel
                         </a>
                     </div>

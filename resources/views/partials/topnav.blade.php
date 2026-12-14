@@ -27,9 +27,9 @@
     @if($currentUser && \App\Support\Access::can($currentUser, 'dashboard'))
     <div class="top-nav-search">
         <form method="GET" action="{{ route('search') }}">
-            <input type="text" name="q" class="form-control" placeholder="{{ __('ui.search_placeholder') }}"
+            <input type="text" name="q" class="form-control form-control-sm" placeholder="{{ __('ui.search_placeholder') }}"
                 value="{{ request('q') }}">
-            <button class="btn" type="submit"><i class="fas fa-search"></i></button>
+            <button class="btn btn-sm" type="submit"><i class="fas fa-search"></i></button>
         </form>
     </div>
     @endif
@@ -79,7 +79,7 @@
                     <span class="notification-title">{{ __('ui.notifications') }}</span>
                     <form method="POST" action="{{ route('notifications.clear') }}" class="d-inline">
                         @csrf
-                        <button type="submit" class="clear-noti btn btn-link p-0">{{ __('ui.clear_all') }}</button>
+                        <button type="submit" class="clear-noti btn btn-sm btn-link p-0">{{ __('ui.clear_all') }}</button>
                     </form>
                 </div>
                 <div class="noti-content">

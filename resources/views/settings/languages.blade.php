@@ -14,10 +14,10 @@
     <div class="card-body">
         <form method="POST" action="{{ route('settings.languages.store') }}" class="row g-2">
             @csrf
-            <div class="col-md-2"><label class="form-label">Code</label><input name="code" class="form-control" placeholder="hi" maxlength="10" required></div>
-            <div class="col-md-3"><label class="form-label">Name</label><input name="name" class="form-control" placeholder="Hindi" required></div>
-            <div class="col-md-3"><label class="form-label">Native Name</label><input name="native_name" class="form-control" placeholder="हिन्दी"></div>
-            <div class="col-md-2"><label class="form-label">Direction</label><select name="direction" class="form-control"><option value="ltr">LTR</option><option value="rtl">RTL</option></select></div>
+            <div class="col-md-2"><label class="form-label">Code</label><input name="code" class="form-control form-control-sm" placeholder="hi" maxlength="10" required></div>
+            <div class="col-md-3"><label class="form-label">Name</label><input name="name" class="form-control form-control-sm" placeholder="Hindi" required></div>
+            <div class="col-md-3"><label class="form-label">Native Name</label><input name="native_name" class="form-control form-control-sm" placeholder="हिन्दी"></div>
+            <div class="col-md-2"><label class="form-label">Direction</label><select name="direction" class="form-control form-control-sm"><option value="ltr">LTR</option><option value="rtl">RTL</option></select></div>
             <div class="col-12"><label class="form-label">Countries where this language is available</label>
                 <div class="d-flex flex-wrap" style="gap:6px 14px;">
                     @foreach($countries as $country)
@@ -77,15 +77,15 @@
     <div class="modal-dialog">
         <form method="POST" action="{{ route('settings.languages.update', $language) }}" class="modal-content">
             @csrf @method('PUT')
-            <div class="modal-header"><h5 class="modal-title">Edit {{ $language->name }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h5 class="modal-title">Edit {{ $language->name }}</h5><button type="button" class="btn btn-sm-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="mb-2"><label class="form-label">Name</label><input name="name" class="form-control" value="{{ $language->name }}" required></div>
-                <div class="mb-2"><label class="form-label">Native Name</label><input name="native_name" class="form-control" value="{{ $language->native_name }}"></div>
-                <div class="mb-2"><label class="form-label">Direction</label><select name="direction" class="form-control">
+                <div class="mb-2"><label class="form-label">Name</label><input name="name" class="form-control form-control-sm" value="{{ $language->name }}" required></div>
+                <div class="mb-2"><label class="form-label">Native Name</label><input name="native_name" class="form-control form-control-sm" value="{{ $language->native_name }}"></div>
+                <div class="mb-2"><label class="form-label">Direction</label><select name="direction" class="form-control form-control-sm">
                     <option value="ltr" {{ $language->direction === 'ltr' ? 'selected' : '' }}>LTR</option>
                     <option value="rtl" {{ $language->direction === 'rtl' ? 'selected' : '' }}>RTL</option>
                 </select></div>
-                <div class="mb-2"><label class="form-label">Status</label><select name="active" class="form-control">
+                <div class="mb-2"><label class="form-label">Status</label><select name="active" class="form-control form-control-sm">
                     <option value="1" {{ $language->active ? 'selected' : '' }}>Active</option>
                     <option value="0" {{ ! $language->active ? 'selected' : '' }}>Hidden</option>
                 </select></div>

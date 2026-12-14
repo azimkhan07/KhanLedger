@@ -42,9 +42,9 @@
 <div class="card">
     <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
         <h5 class="card-title mb-0">Captured Errors</h5>
-        <div class="btn-group btn-group-sm">
+        <div class="btn btn-sm-group btn-group-sm">
             @foreach(['open' => 'Open', 'fixed' => 'Fixed', 'all' => 'All'] as $key => $label)
-                <a href="{{ route('settings.errors', ['status' => $key]) }}" class="btn {{ $status === $key ? 'btn-primary' : 'btn-outline-primary' }}">{{ $label }}</a>
+                <a href="{{ route('settings.errors', ['status' => $key]) }}" class="btn btn-sm {{ $status === $key ? 'btn-primary' : 'btn-outline-primary' }}">{{ $label }}</a>
             @endforeach
         </div>
     </div>

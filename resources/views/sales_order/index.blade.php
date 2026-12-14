@@ -18,7 +18,7 @@
                 <h3 class="page-title">Sales Orders</h3>
             </div>
             <div class="col-auto">
-                <a href="{{ route('sales-order.create') }}" class="btn btn-primary me-1">
+                <a href="{{ route('sales-order.create') }}" class="btn btn-sm btn-primary me-1">
                     <i class="fas fa-plus"></i>
                 </a>
             </div>

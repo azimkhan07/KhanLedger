@@ -144,7 +144,7 @@
                 <form id="add-product-form">
                     <div class="modal-header">
                         <h5 class="modal-title">Add Product</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn btn-sm-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <div class="row">
@@ -228,7 +228,7 @@
                 <form id="adjust-stock-form">
                     <div class="modal-header">
                         <h5 class="modal-title">Adjust Stock</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn btn-sm-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <input type="hidden" name="product_id" id="adjust-product-id">

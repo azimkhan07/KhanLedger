@@ -97,7 +97,7 @@
                             <strong class="text-primary" id="difference">0.00</strong>
                         </div>
                         <small class="text-muted d-block mb-3">Debit and credit must match before posting.</small>
-                        <button type="submit" class="btn btn-primary w-100" id="post-voucher" disabled>
+                        <button type="submit" class="btn btn-sm btn-primary w-100" id="post-voucher" disabled>
                             <i class="fas fa-save"></i> Post Voucher
                         </button>
                     </div>

@@ -9,7 +9,7 @@
                 <h3 class="page-title">Vouchers</h3>
             </div>
             <div class="col-auto">
-                <div class="btn-group me-1">
+                <div class="btn btn-sm-group me-1">
                     <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
                         data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="fas fa-download"></i> Audit Download
@@ -85,7 +85,7 @@
                                         class="btn btn-sm btn-outline-secondary" title="Print">
                                         <i class="fas fa-print"></i>
                                     </a>
-                                    <div class="btn-group" role="group" aria-label="Download voucher">
+                                    <div class="btn btn-sm-group" role="group" aria-label="Download voucher">
                                         <a href="{{ route('accounting.vouchers.download', ['id' => $voucher->id, 'format' => 'csv']) }}"
                                             class="btn btn-sm btn-outline-primary" title="Download CSV">
                                             <i class="fas fa-file-csv"></i> CSV

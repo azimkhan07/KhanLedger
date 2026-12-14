@@ -25,12 +25,12 @@
             </div>
             <div class="col-auto">
                 @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'invoices'))
-                <a href="{{ route('invoice.create') }}" class="btn btn-primary me-1">
+                <a href="{{ route('invoice.create') }}" class="btn btn-sm btn-primary me-1">
                     <i class="fas fa-plus"></i> {{ __('ui.new_invoice') }}
                 </a>
                 @endif
                 @if(auth()->user() && \App\Support\Access::can(auth()->user(), 'customers'))
-                <a href="{{ route('customer.create') }}" class="btn btn-outline-primary">
+                <a href="{{ route('customer.create') }}" class="btn btn-sm btn-outline-primary">
                     <i class="fas fa-user-plus"></i> {{ __('ui.new_customer') }}
                 </a>
                 @endif

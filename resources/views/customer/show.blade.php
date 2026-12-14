@@ -22,10 +22,10 @@
                 <h3 class="page-title">Customer Details</h3>
             </div>
             <div class="col-auto">
-                <a href="{{ route('customer.index') }}" class="btn btn-outline-secondary me-1">
+                <a href="{{ route('customer.index') }}" class="btn btn-sm btn-outline-secondary me-1">
                     <i class="fa fa-angle-double-left"></i>
                 </a>
-                <a href="{{ route('customer.create') }}" class="btn btn-primary me-1">
+                <a href="{{ route('customer.create') }}" class="btn btn-sm btn-primary me-1">
                     <i class="fas fa-plus"></i>
                 </a>
             </div>

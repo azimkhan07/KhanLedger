@@ -68,7 +68,7 @@
                         <label>Confirm Password</label>
                         <input type="password" name="password_confirmation" class="form-control form-control-sm" required>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block">
+                    <button type="submit" class="btn btn-sm btn-primary btn-block">
                         <i class="fa fa-user-plus"></i> Create Super Admin
                     </button>
                     <p class="text-center small mt-3 mb-0"><a href="{{ route('login') }}">Back to login</a></p>

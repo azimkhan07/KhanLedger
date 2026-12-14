@@ -39,7 +39,7 @@
                             <div class="col-md-6">
                                 <div class="form-group mb-0">
                                     <label>{{ __('ui.profile') }} Photo</label>
-                                    <input type="file" name="avatar" class="form-control" accept="image/*">
+                                    <input type="file" name="avatar" class="form-control form-control-sm" accept="image/*">
                                     <small class="text-muted">Saved to assets/img/profiles</small>
                                 </div>
                             </div>
@@ -51,14 +51,14 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>{{ __('ui.name') }}</label>
-                                    <input type="text" name="name" class="form-control"
+                                    <input type="text" name="name" class="form-control form-control-sm"
                                         value="{{ old('name', $user->name) }}" required>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>{{ __('ui.email') }}</label>
-                                    <input type="email" name="email" class="form-control"
+                                    <input type="email" name="email" class="form-control form-control-sm"
                                         value="{{ old('email', $user->email) }}" required>
                                 </div>
                             </div>
@@ -71,7 +71,7 @@
                                 <div class="form-group">
                                     <label>{{ __('ui.language') }}</label>
                                     @php($localeOptions = \App\Support\Locales::optionsFor($user))
-                                    <select name="locale" class="form-control">
+                                    <select name="locale" class="form-control form-control-sm">
                                         @foreach ($localeOptions as $code => $meta)
                                             <option value="{{ $code }}" {{ ($user->preferences['locale'] ?? app()->getLocale()) === $code ? 'selected' : '' }}>
                                                 {{ $meta['flag'] }} {{ $meta['label'] }}
@@ -87,7 +87,7 @@
                                 <div class="form-group">
                                     <label>{{ __('ui.country') }}</label>
                                     @php($profileCountry = \App\Support\CountryConfig::get($user->effectiveCountryCode()))
-                                    <input type="text" class="form-control" value="{{ \App\Support\Locales::flagEmoji($user->effectiveCountryCode()) }} {{ $profileCountry['name'] ?? '' }}" disabled>
+                                    <input type="text" class="form-control form-control-sm" value="{{ \App\Support\Locales::flagEmoji($user->effectiveCountryCode()) }} {{ $profileCountry['name'] ?? '' }}" disabled>
                                     <small class="text-muted">Assigned by the super admin.</small>
                                 </div>
                             </div>
@@ -99,27 +99,27 @@
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>{{ __('ui.current_password') }}</label>
-                                    <input type="password" name="current_password" class="form-control"
+                                    <input type="password" name="current_password" class="form-control form-control-sm"
                                         autocomplete="current-password">
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>{{ __('ui.new_password') }}</label>
-                                    <input type="password" name="password" class="form-control"
+                                    <input type="password" name="password" class="form-control form-control-sm"
                                         autocomplete="new-password">
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>{{ __('ui.confirm_password') }}</label>
-                                    <input type="password" name="password_confirmation" class="form-control"
+                                    <input type="password" name="password_confirmation" class="form-control form-control-sm"
                                         autocomplete="new-password">
                                 </div>
                             </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-sm btn-primary">
                             <i data-feather="save"></i> {{ __('ui.save') }}
                         </button>
                     </form>

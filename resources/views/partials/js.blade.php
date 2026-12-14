@@ -4,4 +4,20 @@
 <script src="{{ asset('assets/js/feather.min.js') }}"></script>
 <script src="{{ asset('assets/plugins/slimscroll/jquery.slimscroll.min.js') }}"></script>
 <script src="{{ asset('assets/js/script.js') }}"></script>
+<script src="{{ asset('assets/plugins/select2/js/select2.min.js') }}"></script>
 <script src="{{ asset('assets/plugins/toastr/toastr.min.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (!(window.jQuery && jQuery.fn.select2)) return;
+  jQuery('select.select2-single').each(function () {
+    var $el = jQuery(this);
+    if ($el.hasClass('select2-hidden-accessible')) return;
+    $el.select2({ width: '100%', placeholder: $el.data('placeholder') || 'Select', allowClear: !$el.prop('required') });
+  });
+  jQuery('select[multiple]:not(.select2-multi)').each(function () {
+    var $el = jQuery(this);
+    if ($el.hasClass('select2-hidden-accessible')) return;
+    $el.addClass('select2-multi').select2({ width: '100%', placeholder: $el.data('placeholder') || 'Select', closeOnSelect: false });
+  });
+});
+</script>

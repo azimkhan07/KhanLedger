@@ -45,13 +45,13 @@
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>App / Company Name</label>
-                                    <input type="text" name="app_name" class="form-control" value="{{ old('app_name', \App\Models\AppSetting::getValue('app_name', config('app.name'))) }}">
+                                    <input type="text" name="app_name" class="form-control form-control-sm" value="{{ old('app_name', \App\Models\AppSetting::getValue('app_name', config('app.name'))) }}">
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>Logo</label>
-                                    <input type="file" name="app_logo" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+                                    <input type="file" name="app_logo" class="form-control form-control-sm" accept=".png,.jpg,.jpeg,.webp">
                                     <small class="text-muted">Super admin can change branding for delivery.</small>
                                 </div>
                             </div>
@@ -59,7 +59,7 @@
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>{{ __('ui.language') }}</label>
-                                    <select name="locale" class="form-control">
+                                    <select name="locale" class="form-control form-control-sm">
                                         @foreach (($locales ?? []) as $value => $meta)
                                             <option value="{{ $value }}"
                                                 {{ old('locale', $preferences['locale'] ?? app()->getLocale()) === $value ? 'selected' : '' }}>
@@ -76,7 +76,7 @@
                                 <div class="form-group">
                                     <label>{{ __('ui.country') }}</label>
                                     @if(auth()->user()?->isSuperAdmin())
-                                        <select name="country_code" id="default_country_code" class="form-control">
+                                        <select name="country_code" id="default_country_code" class="form-control form-control-sm">
                                             @foreach(($countries ?? []) as $code => $cfg)
                                                 <option value="{{ $code }}" data-currency="{{ $cfg['currency'] }}" {{ old('country_code', $preferences['country_code'] ?? 'OTHER') === $code ? 'selected' : '' }}>{{ \App\Support\Locales::flagEmoji($code) }} {{ $cfg['name'] }}</option>
                                             @endforeach
@@ -84,7 +84,7 @@
                                         <small class="text-muted">Only admin-allowed active countries appear here.</small>
                                     @else
                                         @php($currentCountry = \App\Support\CountryConfig::get($preferences['country_code'] ?? auth()->user()->country_code))
-                                        <input type="text" class="form-control" value="{{ \App\Support\Locales::flagEmoji($preferences['country_code'] ?? auth()->user()->country_code) }} {{ $currentCountry['name'] ?? '' }}" disabled>
+                                        <input type="text" class="form-control form-control-sm" value="{{ \App\Support\Locales::flagEmoji($preferences['country_code'] ?? auth()->user()->country_code) }} {{ $currentCountry['name'] ?? '' }}" disabled>
                                         <small class="text-muted">Country is assigned by the super admin.</small>
                                     @endif
                                 </div>
@@ -92,21 +92,21 @@
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>{{ __('ui.default_org') }}</label>
-                                    <input type="text" name="org_id" class="form-control"
+                                    <input type="text" name="org_id" class="form-control form-control-sm"
                                         value="{{ old('org_id', $preferences['org_id'] ?? '') }}">
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>{{ __('ui.default_currency') }}</label>
-                                    <input type="text" name="currency" id="default_currency" class="form-control"
+                                    <input type="text" name="currency" id="default_currency" class="form-control form-control-sm"
                                         value="{{ old('currency', $preferences['currency'] ?? '') }}">
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>{{ __('ui.default_payment_term') }}</label>
-                                    <input type="text" name="payment_term" class="form-control"
+                                    <input type="text" name="payment_term" class="form-control form-control-sm"
                                         value="{{ old('payment_term', $preferences['payment_term'] ?? '') }}">
                                 </div>
                             </div>
@@ -116,7 +116,7 @@
                             {{ __('ui.settings_help') }}
                         </p>
 
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-sm btn-primary">
                             <i data-feather="save"></i> {{ __('ui.save') }}
                         </button>
                     </form>

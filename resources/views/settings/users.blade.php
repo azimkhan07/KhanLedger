@@ -66,16 +66,16 @@
                 @csrf
                 <input type="hidden" name="role" value="{{ $context === 'owner' ? 'shop_owner' : 'staff' }}">
 
-                <div class="col-md-3 form-group"><label>Name</label><input name="name" class="form-control" value="{{ old('name') }}" required></div>
-                <div class="col-md-3 form-group"><label>Email</label><input name="email" type="email" class="form-control" value="{{ old('email') }}" required></div>
-                <div class="col-md-3 form-group"><label>Profile Photo</label><input name="avatar" type="file" class="form-control" accept="image/*"><small class="text-muted">Optional</small></div>
+                <div class="col-md-3 form-group"><label>Name</label><input name="name" class="form-control form-control-sm" value="{{ old('name') }}" required></div>
+                <div class="col-md-3 form-group"><label>Email</label><input name="email" type="email" class="form-control form-control-sm" value="{{ old('email') }}" required></div>
+                <div class="col-md-3 form-group"><label>Profile Photo</label><input name="avatar" type="file" class="form-control form-control-sm" accept="image/*"><small class="text-muted">Optional</small></div>
 
                 @if($context === 'owner')
                     <div class="col-md-3 form-group">
                         <label>Country</label>
                         <div class="d-flex align-items-center" style="gap:8px;">
                             <img id="countryFlagPreview" src="" alt="" style="width:28px;height:19px;object-fit:cover;border:1px solid #ddd;border-radius:3px;display:none;" onerror="this.style.display='none'">
-                            <select name="country_code" id="countrySelect" class="form-control" required>
+                            <select name="country_code" id="countrySelect" class="form-control form-control-sm" required>
                                 <option value="">Select country</option>
                                 @foreach($countries as $code => $cfg)
                                     <option value="{{ $code }}"
@@ -95,7 +95,7 @@
                     @endphp
                     <div class="col-md-3 form-group">
                         <label>Languages</label>
-                        <select name="allowed_locales[]" id="ownerLanguageSelect" class="form-control" multiple size="4">
+                        <select name="allowed_locales[]" id="ownerLanguageSelect" class="select2-multi form-control form-control-sm" multiple data-placeholder="Select" size="4">
                             @foreach($languageOptions as $code => $meta)
                                 <option class="language-option" value="{{ $code }}" {{ in_array($code, $selectedLanguageCodes, true) ? 'selected' : '' }}>{{ $meta['flag'] }} {{ $meta['label'] }}</option>
                             @endforeach
@@ -106,10 +106,10 @@
 
                 <div class="{{ $context === 'owner' ? 'col-md-3' : 'col-md-2' }} form-group">
                     <label>Status</label>
-                    <select name="status" class="form-control"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+                    <select name="status" class="form-control form-control-sm"><option value="active">Active</option><option value="inactive">Inactive</option></select>
                 </div>
-                <div class="{{ $context === 'owner' ? 'col-md-3' : 'col-md-2' }} form-group"><label>Password</label><input name="password" type="password" class="form-control" required></div>
-                <div class="{{ $context === 'owner' ? 'col-md-3' : 'col-md-2' }} form-group"><label>Confirm</label><input name="password_confirmation" type="password" class="form-control" required></div>
+                <div class="{{ $context === 'owner' ? 'col-md-3' : 'col-md-2' }} form-group"><label>Password</label><input name="password" type="password" class="form-control form-control-sm" required></div>
+                <div class="{{ $context === 'owner' ? 'col-md-3' : 'col-md-2' }} form-group"><label>Confirm</label><input name="password_confirmation" type="password" class="form-control form-control-sm" required></div>
 
                 @if($context === 'staff')
                     <div class="col-md-3 form-group">
@@ -118,7 +118,7 @@
                         @php $ownerCountry = \App\Support\CountryConfig::get($ownerCountryCode); @endphp
                         <div class="d-flex align-items-center" style="gap:8px;">
                             <img src="{{ asset('assets/img/flags/'.($ownerCountry['flag'] ?? strtolower((string) $ownerCountryCode).'.png')) }}" alt="" style="width:28px;height:19px;object-fit:cover;border:1px solid #ddd;border-radius:3px;" onerror="this.style.display='none'">
-                            <input type="text" class="form-control" value="{{ \App\Support\Locales::flagEmoji($ownerCountryCode) }} {{ $ownerCountry['name'] ?? '' }}" disabled>
+                            <input type="text" class="form-control form-control-sm" value="{{ \App\Support\Locales::flagEmoji($ownerCountryCode) }} {{ $ownerCountry['name'] ?? '' }}" disabled>
                         </div>
                         <small class="text-muted">Inherited from your shop (set by super admin).</small>
                     </div>
@@ -307,12 +307,12 @@
                         @method('PUT')
                         <div class="modal-header">
                             <h5 class="modal-title">Edit Owner - {{ $u->name }}</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            <button type="button" class="btn btn-sm-close" data-bs-dismiss="modal"></button>
                         </div>
                         <div class="modal-body">
                             <div class="mb-2">
                                 <label class="form-label">Country</label>
-                                <select name="country_code" class="form-control owner-country-select" data-form="owner-edit-form-{{ $u->id }}">
+                                <select name="country_code" class="form-control form-control-sm owner-country-select" data-form="owner-edit-form-{{ $u->id }}">
                                     @foreach($countries as $code => $cfg)
                                         <option value="{{ $code }}" {{ $ownerCountry === $code ? 'selected' : '' }}>{{ \App\Support\Locales::flagEmoji($code) }} {{ $cfg['name'] }}</option>
                                     @endforeach
@@ -320,7 +320,7 @@
                             </div>
                             <div class="mb-2">
                                 <label class="form-label">Languages (multiple)</label>
-                                <select name="allowed_locales[]" form="owner-edit-form-{{ $u->id }}" class="form-control owner-language-select" multiple size="5">
+                                <select name="allowed_locales[]" form="owner-edit-form-{{ $u->id }}" class="form-control form-control-sm owner-language-select" multiple size="5">
                                     @foreach($languageOptions as $code => $meta)
                                         @php $visible = !empty($mapped) && in_array($code, $mapped, true); @endphp
                                         <option value="{{ $code }}" {{ in_array($code, $selectedLocales, true) ? 'selected' : '' }} {{ $visible ? '' : 'hidden disabled' }}>{{ $meta['flag'] }} {{ $meta['label'] }}</option>
@@ -330,7 +330,7 @@
                             </div>
                             <div class="mb-2">
                                 <label class="form-label">Status</label>
-                                <select name="status" class="form-control">
+                                <select name="status" class="form-control form-control-sm">
                                     <option value="active" {{ ($u->status ?? 'active') === 'active' ? 'selected' : '' }}>Active</option>
                                     <option value="inactive" {{ ($u->status ?? 'active') !== 'active' ? 'selected' : '' }}>Inactive</option>
                                 </select>
@@ -351,7 +351,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="statusConfirmLabel"><i class="fa fa-toggle-on me-2"></i>Change Status</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn btn-sm-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <p id="statusModalText" class="mb-3"></p>
@@ -381,17 +381,17 @@
                     <input type="hidden" name="password_user" value="{{ old('password_user') }}">
                     <div class="modal-header">
                         <h5 class="modal-title" id="passwordModalLabel"><i class="fa fa-key me-2"></i>Update Password</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn btn-sm-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <p class="mb-3">Set a new password for <strong id="passwordUserName"></strong>.</p>
                         <div class="form-group mb-2">
                             <label>New Password</label>
-                            <input type="password" name="password" class="form-control" required minlength="8" autocomplete="new-password">
+                            <input type="password" name="password" class="form-control form-control-sm" required minlength="8" autocomplete="new-password">
                         </div>
                         <div class="form-group">
                             <label>Confirm Password</label>
-                            <input type="password" name="password_confirmation" class="form-control" required minlength="8" autocomplete="new-password">
+                            <input type="password" name="password_confirmation" class="form-control form-control-sm" required minlength="8" autocomplete="new-password">
                         </div>
                         @if($errors->has('password'))
                             <div class="alert alert-danger mt-2 mb-0 small">{{ $errors->first('password') }}</div>
@@ -511,6 +511,12 @@
                 : 'Is country ke liye koi language mapped nahi hai. Pehle Languages me country map karo.';
             ownerHint.className = 'text-' + (hasAllowed ? 'muted' : 'danger');
         }
+        if (window.jQuery && jQuery.fn.select2) {
+            var $el = jQuery(langSelect);
+            var wasInit = $el.hasClass('select2-hidden-accessible');
+            if (wasInit) { $el.select2('destroy'); }
+            $el.select2({ width: '100%', placeholder: $el.data('placeholder') || 'Select languages', closeOnSelect: false });
+        }
     }
 
     function sync() {
@@ -528,8 +534,30 @@
         syncLanguageSelect(ownerLanguage, select ? select.value : '');
     }
 
+    function initSelect2() {
+        if (!(window.jQuery && jQuery.fn.select2)) {
+            return;
+        }
+        jQuery('.select2-multi').each(function () {
+            var $el = jQuery(this);
+            if ($el.hasClass('select2-hidden-accessible')) {
+                return;
+            }
+            $el.select2({
+                width: '100%',
+                placeholder: $el.data('placeholder') || 'Select',
+                closeOnSelect: false
+            });
+        });
+    }
+
+    initSelect2();
+
     if (select) {
         select.addEventListener('change', sync);
+        if (window.jQuery && jQuery.fn.select2) {
+            jQuery(select).on('change.select2', sync);
+        }
     }
     sync();
 
@@ -540,6 +568,9 @@
             syncLanguageSelect(langSelect, countrySelect.value);
         }
         countrySelect.addEventListener('change', syncRow);
+        if (window.jQuery && jQuery.fn.select2) {
+            jQuery(countrySelect).on('change.select2', syncRow);
+        }
         syncRow();
     });
 })();

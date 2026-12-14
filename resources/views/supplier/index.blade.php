@@ -2,7 +2,7 @@
 @section('title','Suppliers - KhanLedger')
 @push('styles')<link rel="stylesheet" href="{{ asset('assets/plugins/datatables/datatables.min.css') }}" />@endpush
 @section('content')
-<div class="page-header"><div class="row align-items-center"><div class="col"><h3 class="page-title">Suppliers</h3></div><div class="col-auto"><a href="{{ route('supplier.create') }}" class="btn btn-primary me-1"><i class="fas fa-plus"></i></a></div></div></div>
+<div class="page-header"><div class="row align-items-center"><div class="col"><h3 class="page-title">Suppliers</h3></div><div class="col-auto"><a href="{{ route('supplier.create') }}" class="btn btn-sm btn-primary me-1"><i class="fas fa-plus"></i></a></div></div></div>
 <div class="card card-table"><div class="card-body"><div class="table-responsive">
 <table class="table table-center table-hover datatable"><thead class="thead-light"><tr><th>#</th><th>Supplier No.</th><th>Name</th><th>Status</th><th>Payment Term</th><th>Tax Reg No.</th><th>Org</th></tr></thead><tbody>
 @foreach($suppliers as $s)

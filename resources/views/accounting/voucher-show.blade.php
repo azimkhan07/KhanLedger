@@ -20,7 +20,7 @@
                     class="btn btn-sm btn-outline-secondary me-1">
                     <i class="fas fa-print"></i> Print
                 </a>
-                <div class="btn-group me-1">
+                <div class="btn btn-sm-group me-1">
                     <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle"
                         data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="fas fa-download"></i> Download

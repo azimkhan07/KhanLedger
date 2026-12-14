@@ -57,7 +57,7 @@
                         <input type="checkbox" name="remember" class="form-check-input" id="remember">
                         <label class="form-check-label" for="remember">{{ __('ui.remember_me') }}</label>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block">
+                    <button type="submit" class="btn btn-sm btn-primary btn-block">
                         <i data-feather="log-in"></i> {{ __('ui.sign_in') }}
                     </button>
                 </form>
