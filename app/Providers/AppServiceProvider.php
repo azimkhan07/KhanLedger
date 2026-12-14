@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Support\DatabaseTranslationLoader;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\TranslationServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -11,7 +14,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->register(TranslationServiceProvider::class);
+
+        $this->app->singleton('translation.loader', function (Application $app) {
+            return new DatabaseTranslationLoader($app['files'], [
+                $app->basePath('vendor/laravel/framework/src/Illuminate/Translation/lang'),
+                $app->langPath(),
+            ]);
+        });
     }
 
     /**

@@ -21,6 +21,7 @@
 
 @section('content')
     @php $actor = auth()->user(); @endphp
+    @php $countryLanguageJson = json_encode($countryLanguages); @endphp
     <div class="page-header">
         <div class="row align-items-center">
             <div class="col">
@@ -86,6 +87,26 @@
                             </select>
                         </div>
                         <small class="text-muted">Flag &amp; name from active countries in Settings.</small>
+                    </div>
+                    @php
+                        $selectedCountryForLanguages = old('country_code');
+                        $defaultLanguageCodes = \App\Support\Locales::codesForCountry($selectedCountryForLanguages);
+                        if ($defaultLanguageCodes === []) {
+                            $defaultLanguageCodes = array_keys($languageOptions);
+                        }
+                        $selectedLanguageCodes = old('allowed_locales', $defaultLanguageCodes);
+                    @endphp
+                    <div class="col-md-3 form-group">
+                        <label>Languages</label>
+                        <div id="ownerLanguageOptions" class="d-flex flex-wrap" style="gap:6px 14px; max-height:96px; overflow:auto; border:1px solid #e5e7eb; border-radius:6px; padding:8px;">
+                            @foreach($languageOptions as $code => $meta)
+                                <label class="mb-0 small language-option" data-code="{{ $code }}">
+                                    <input type="checkbox" name="allowed_locales[]" value="{{ $code }}" {{ in_array($code, $selectedLanguageCodes, true) ? 'checked' : '' }}>
+                                    {{ $meta['flag'] }} {{ $meta['label'] }}
+                                </label>
+                            @endforeach
+                        </div>
+                        <small class="text-muted">Multiple selection. Only languages mapped to the selected country are shown.</small>
                     </div>
                 @endif
 
@@ -386,6 +407,9 @@
         return;
     }
 
+    var languageWrap = document.getElementById('ownerLanguageOptions');
+    var countryLanguages = {!! $countryLanguageJson !!};
+
     function sync() {
         var option = select.options[select.selectedIndex];
         var src = option ? option.getAttribute('data-flag') : '';
@@ -396,6 +420,22 @@
             preview.removeAttribute('src');
             preview.style.display = 'none';
         }
+
+        if (!languageWrap) {
+            return;
+        }
+
+        var country = select.value;
+        var allowed = countryLanguages[country] || Object.keys(countryLanguages);
+        languageWrap.querySelectorAll('.language-option').forEach(function (row) {
+            var visible = allowed.indexOf(row.getAttribute('data-code')) !== -1;
+            row.style.display = visible ? '' : 'none';
+            var box = row.querySelector('input[type="checkbox"]');
+            if (box) {
+                box.disabled = !visible;
+                box.checked = visible && (visible && allowed.length > 0);
+            }
+        });
     }
 
     select.addEventListener('change', sync);

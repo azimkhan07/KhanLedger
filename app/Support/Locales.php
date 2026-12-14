@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\Language;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 
 class Locales
 {
@@ -19,6 +21,63 @@ class Locales
         'DJ', 'SO',
     ];
 
+    /**
+     * @return array<string, array{code: string, name: string, label: string, direction: string}>
+     */
+    public static function activeLanguages(): array
+    {
+        $rows = [];
+
+        try {
+            $rows = Language::query()
+                ->where('active', true)
+                ->orderBy('sort_order')
+                ->get(['code', 'name', 'native_name', 'direction'])
+                ->keyBy('code')
+                ->all();
+        } catch (QueryException) {
+            // Fall back to built-in defaults before migrations run.
+        }
+
+        $out = [];
+        foreach (self::SUPPORTED as $code) {
+            $row = $rows[$code] ?? null;
+            $name = $row['name'] ?? self::names()[$code] ?? strtoupper($code);
+            $out[$code] = [
+                'code' => $code,
+                'name' => $name,
+                'label' => $row['native_name'] ?: $name,
+                'direction' => $row['direction'] ?? (in_array($code, self::RTL, true) ? 'rtl' : 'ltr'),
+            ];
+        }
+
+        foreach ($rows as $code => $row) {
+            if (isset($out[$code])) {
+                continue;
+            }
+
+            $name = $row['name'] ?? strtoupper($code);
+            $out[$code] = [
+                'code' => $code,
+                'name' => $name,
+                'label' => $row['native_name'] ?: $name,
+                'direction' => $row['direction'] ?? 'ltr',
+            ];
+        }
+
+        return $out;
+    }
+
+    public static function supported(): array
+    {
+        return array_keys(self::activeLanguages());
+    }
+
+    public static function activeCodes(): array
+    {
+        return self::supported();
+    }
+
     public static function names(): array
     {
         return [
@@ -32,7 +91,7 @@ class Locales
 
     public static function label(string $code): string
     {
-        return self::names()[$code] ?? strtoupper($code);
+        return self::activeLanguages()[$code]['label'] ?? self::names()[$code] ?? strtoupper($code);
     }
 
     public static function isArabicCountry(?string $code): bool
@@ -42,7 +101,9 @@ class Locales
 
     public static function isRtl(?string $locale = null): bool
     {
-        return in_array($locale ?: app()->getLocale(), self::RTL, true);
+        $locale = $locale ?: app()->getLocale();
+
+        return (self::activeLanguages()[$locale]['direction'] ?? 'ltr') === 'rtl';
     }
 
     public static function direction(?string $locale = null): string
@@ -51,28 +112,77 @@ class Locales
     }
 
     /**
+     * Language codes mapped to a country by the admin.
+     *
+     * @return list<string>
+     */
+    public static function codesForCountry(?string $countryCode): array
+    {
+        $countryCode = strtoupper(trim((string) $countryCode));
+
+        if ($countryCode === '') {
+            return self::activeCodes();
+        }
+
+        try {
+            $codes = Language::query()
+                ->join('country_language', 'country_language.language_id', '=', 'languages.id')
+                ->join('countries', 'countries.id', '=', 'country_language.country_id')
+                ->where('countries.code', $countryCode)
+                ->where('countries.active', true)
+                ->where('languages.active', true)
+                ->orderBy('languages.sort_order')
+                ->pluck('languages.code')
+                ->all();
+        } catch (QueryException) {
+            return [];
+        }
+
+        return array_values(array_unique(array_map('strtolower', $codes)));
+    }
+
+    /**
      * Locales a user is allowed to switch to.
      *
-     * Arabic countries (e.g. SA, UAE) get Arabic + English only.
-     * Other countries get the global language set.
+     * Admin-defined per-user/country mappings take precedence. Built-in
+     * country rules are used until a mapping is configured.
      */
     public static function allowedFor(?User $user): array
     {
+        $active = self::activeCodes();
+
         if (! $user) {
-            return self::SUPPORTED;
+            return $active;
+        }
+
+        $allowed = [];
+        $userCodes = $user->allowed_locales;
+
+        if (is_array($userCodes) && $userCodes !== []) {
+            $allowed = array_values(array_intersect($userCodes, $active));
+        }
+
+        $mapped = self::codesForCountry($user->effectiveCountryCode());
+
+        if ($mapped !== []) {
+            $allowed = $allowed === [] ? $mapped : array_values(array_intersect($allowed, $mapped));
+        }
+
+        if ($allowed !== []) {
+            return $allowed;
         }
 
         $country = $user->effectiveCountryCode();
 
         if (self::isArabicCountry($country)) {
-            return ['en', 'ar'];
+            return array_values(array_intersect(['en', 'ar'], $active));
         }
 
         if ($user->isSuperAdmin()) {
-            return self::SUPPORTED;
+            return $active;
         }
 
-        return ['en', 'fr', 'es', 'de'];
+        return array_values(array_intersect(['en', 'fr', 'es', 'de'], $active));
     }
 
     /**

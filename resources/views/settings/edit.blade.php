@@ -13,6 +13,7 @@
                 <a href="{{ route('settings.audit') }}" class="btn btn-outline-secondary btn-sm me-1">Audit Trail</a>
                 <a href="{{ route('settings.errors') }}" class="btn btn-outline-danger btn-sm me-1">System Errors</a>
                 <a href="{{ route('settings.errors.report') }}" class="btn btn-outline-success btn-sm me-1">Fixed Errors Report</a>
+                <a href="{{ route('settings.languages.index') }}" class="btn btn-outline-info btn-sm me-1">Languages</a>
                 <a href="{{ route('settings.users.index') }}" class="btn btn-outline-primary btn-sm">Users & Access</a>
             </div>
             @endif

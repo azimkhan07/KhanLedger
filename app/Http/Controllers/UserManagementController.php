@@ -20,6 +20,17 @@ class UserManagementController extends Controller
         $this->authorizeManager($actor);
 
         $countries = CountryConfig::active();
+        $languageOptions = [];
+        foreach (\App\Support\Locales::activeLanguages() as $code => $meta) {
+            $languageOptions[$code] = [
+                'label' => $meta['label'],
+                'flag' => \App\Support\Locales::localeFlag($code),
+            ];
+        }
+        $countryLanguages = [];
+        foreach (array_keys($countries) as $countryCode) {
+            $countryLanguages[$countryCode] = \App\Support\Locales::codesForCountry($countryCode);
+        }
         $context = $actor->isSuperAdmin() ? 'owner' : 'staff';
 
         if ($context === 'owner') {
@@ -39,7 +50,7 @@ class UserManagementController extends Controller
         $modules = Access::MODULES;
         $globalModules = Access::globalModules();
 
-        return view('settings.users', compact('users', 'modules', 'globalModules', 'context', 'countries'));
+        return view('settings.users', compact('users', 'modules', 'globalModules', 'context', 'countries', 'languageOptions', 'countryLanguages'));
     }
 
     public function store(Request $request)
@@ -64,6 +75,8 @@ class UserManagementController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
             'role' => ['required', Rule::in(['shop_owner'])],
             'country_code' => ['required', Rule::in(array_keys($countries))],
+            'allowed_locales' => ['nullable', 'array'],
+            'allowed_locales.*' => ['string', 'max:10'],
             'status' => ['required', Rule::in(['active', 'inactive'])],
             'avatar' => ['nullable', 'image', 'max:2048'],
         ]);
@@ -71,6 +84,7 @@ class UserManagementController extends Controller
         $countryCode = strtoupper($data['country_code']);
         $country = CountryConfig::get($countryCode);
         $currency = $country['currency'] ?? 'USD';
+        $allowedLocales = $this->allowedLocales($data['allowed_locales'] ?? [], $countryCode);
 
         $avatar = $request->hasFile('avatar')
             ? Avatar::store($request->file('avatar'))
@@ -85,6 +99,7 @@ class UserManagementController extends Controller
             'country_code' => $countryCode,
             'owner_id' => null,
             'is_super_admin' => false,
+            'allowed_locales' => $allowedLocales,
             'status' => $data['status'],
             'permissions' => null,
             'preferences' => [
@@ -119,6 +134,7 @@ class UserManagementController extends Controller
 
         $ownerPrefs = is_array($owner->preferences) ? $owner->preferences : [];
         $countryCode = $owner->effectiveCountryCode();
+        $allowedLocales = $this->allowedLocales($owner->allowed_locales ?? [], $countryCode);
 
         $avatar = $request->hasFile('avatar')
             ? Avatar::store($request->file('avatar'))
@@ -133,6 +149,7 @@ class UserManagementController extends Controller
             'country_code' => $countryCode,
             'owner_id' => $owner->id,
             'is_super_admin' => false,
+            'allowed_locales' => $allowedLocales,
             'status' => $data['status'],
             'permissions' => $permissions,
             'preferences' => [
@@ -200,6 +217,8 @@ class UserManagementController extends Controller
         $data = $request->validate([
             'status' => ['required', Rule::in(['active', 'inactive'])],
             'country_code' => ['required', Rule::in(array_keys($countries))],
+            'allowed_locales' => ['nullable', 'array'],
+            'allowed_locales.*' => ['string', 'max:10'],
         ]);
 
         $newCountry = strtoupper($data['country_code']);
@@ -210,14 +229,20 @@ class UserManagementController extends Controller
         $prefs['country_code'] = $newCountry;
         $prefs['currency'] = $country['currency'] ?? ($prefs['currency'] ?? 'USD');
 
+        $requestedLocales = $request->has('allowed_locales')
+            ? ($data['allowed_locales'] ?? [])
+            : ($user->allowed_locales ?? []);
+        $allowedLocales = $this->allowedLocales($requestedLocales, $newCountry);
+
         $user->update([
             'status' => $data['status'],
             'country_code' => $newCountry,
             'preferences' => $prefs,
+            'allowed_locales' => $allowedLocales,
         ]);
 
         if ($countryChanged) {
-            $this->propagateCountryToStaff($user, $newCountry);
+            $this->propagateCountryToStaff($user, $newCountry, $allowedLocales);
         }
 
         return back()->with('success', 'Shop owner updated.');
@@ -246,11 +271,11 @@ class UserManagementController extends Controller
         return back()->with('success', 'Staff access updated.');
     }
 
-    private function propagateCountryToStaff(User $owner, string $countryCode): void
+    private function propagateCountryToStaff(User $owner, string $countryCode, array $allowedLocales = []): void
     {
         $ownerPrefs = is_array($owner->preferences) ? $owner->preferences : [];
 
-        $owner->staffMembers()->each(function (User $staff) use ($countryCode, $ownerPrefs) {
+        $owner->staffMembers()->each(function (User $staff) use ($countryCode, $ownerPrefs, $allowedLocales) {
             $prefs = is_array($staff->preferences) ? $staff->preferences : [];
             $prefs['country_code'] = $countryCode;
             if (! empty($ownerPrefs['currency'])) {
@@ -260,8 +285,30 @@ class UserManagementController extends Controller
             $staff->forceFill([
                 'country_code' => $countryCode,
                 'preferences' => $prefs,
+                'allowed_locales' => $allowedLocales,
             ])->save();
         });
+    }
+
+    /**
+     * @param  array<int, string>  $requested
+     * @return array<int, string>
+     */
+    private function allowedLocales(array $requested, string $countryCode): array
+    {
+        $allowed = \App\Support\Locales::codesForCountry($countryCode);
+
+        if ($allowed === []) {
+            $allowed = \App\Support\Locales::activeCodes();
+        }
+
+        $selected = array_values(array_unique(array_filter(array_map('strtolower', $requested))));
+
+        if ($selected === []) {
+            return $allowed;
+        }
+
+        return array_values(array_intersect($selected, $allowed));
     }
 
     public function updateModuleVisibility(Request $request)

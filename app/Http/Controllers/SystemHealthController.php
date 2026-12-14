@@ -166,7 +166,10 @@ class SystemHealthController extends Controller
             'module_visibility' => AppSetting::getValue('module_visibility', []),
             'countries' => Country::query()->orderBy('sort_order')->get()->toArray(),
             'countries_effective' => CountryConfig::all(),
-            'users' => User::select('id', 'name', 'email', 'role', 'country_code', 'owner_id', 'is_super_admin', 'status', 'permissions', 'preferences')->get(),
+            'languages' => \App\Models\Language::query()->orderBy('sort_order')->get()->toArray(),
+            'country_languages' => \Illuminate\Support\Facades\DB::table('country_language')->get()->toArray(),
+            'language_translations' => \App\Models\LanguageTranslation::query()->get()->toArray(),
+            'users' => User::select('id', 'name', 'email', 'role', 'country_code', 'owner_id', 'is_super_admin', 'status', 'permissions', 'preferences', 'allowed_locales')->get(),
         ];
         $name = 'khanledger-config-backup-'.now()->format('Ymd-His').'.json';
 

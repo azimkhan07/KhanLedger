@@ -33,6 +33,7 @@ class User extends Authenticatable
         'password',
         'preferences',
         'permissions',
+        'allowed_locales',
     ];
 
     /**
@@ -58,6 +59,7 @@ class User extends Authenticatable
             'is_super_admin' => 'boolean',
             'preferences' => 'array',
             'permissions' => 'array',
+            'allowed_locales' => 'array',
         ];
     }
 
