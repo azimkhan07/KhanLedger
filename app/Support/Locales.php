@@ -53,8 +53,8 @@ class Locales
     /**
      * Locales a user is allowed to switch to.
      *
-     * Arabic-country owners and everyone in their ownership can only use
-     * Arabic + English. Non-Arabic accounts keep the global language set.
+     * Arabic countries (e.g. SA, UAE) get Arabic + English only.
+     * Other countries get the global language set.
      */
     public static function allowedFor(?User $user): array
     {
@@ -62,12 +62,14 @@ class Locales
             return self::SUPPORTED;
         }
 
-        if ($user->isSuperAdmin()) {
-            return self::SUPPORTED;
+        $country = $user->effectiveCountryCode();
+
+        if (self::isArabicCountry($country)) {
+            return ['en', 'ar'];
         }
 
-        if (self::isArabicCountry($user->effectiveCountryCode())) {
-            return ['en', 'ar'];
+        if ($user->isSuperAdmin()) {
+            return self::SUPPORTED;
         }
 
         return ['en', 'fr', 'es', 'de'];

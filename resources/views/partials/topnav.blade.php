@@ -42,6 +42,30 @@
 
     <ul class="nav nav-tabs user-menu">
 
+        @if($currentUser)
+            @php $localeOptions = \App\Support\Locales::optionsFor($currentUser); @endphp
+            @php $currentLocale = app()->getLocale(); @endphp
+            @if(count($localeOptions) > 1)
+            <li class="nav-item dropdown">
+                <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" title="{{ __('ui.language') }}">
+                    <span style="font-size:16px;line-height:1;vertical-align:middle;">{{ $localeOptions[$currentLocale]['flag'] ?? \App\Support\Locales::localeFlag($currentLocale) }}</span>
+                    <span class="ms-1 d-none d-md-inline">{{ strtoupper($currentLocale) }}</span>
+                </a>
+                <div class="dropdown-menu dropdown-menu-end">
+                    @foreach($localeOptions as $code => $meta)
+                        <a class="dropdown-item d-flex align-items-center justify-content-between {{ $currentLocale === $code ? 'active' : '' }}"
+                            href="{{ route('language.switch', $code) }}">
+                            <span>{{ $meta['flag'] }} {{ $meta['label'] }}</span>
+                            @if($currentLocale === $code)
+                                <i data-feather="check" style="width:14px;height:14px;"></i>
+                            @endif
+                        </a>
+                    @endforeach
+                </div>
+            </li>
+            @endif
+        @endif
+
         @if($currentUser && \App\Support\Access::can($currentUser, 'notifications'))
         <li class="nav-item dropdown">
             <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown">
