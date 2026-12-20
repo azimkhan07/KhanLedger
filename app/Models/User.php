@@ -146,7 +146,7 @@ class User extends Authenticatable
         $owner = $this->brandOwner();
         $shop = $owner->assignedShop();
         if ($shop && $shop->logo) {
-            return asset('storage/'.$shop->logo);
+            return $shop->logoUrl();
         }
         $logo = $owner->shop_logo ?: AppSetting::getValue('app_logo', 'assets/img/logo.png');
         return asset($logo);
@@ -157,7 +157,7 @@ class User extends Authenticatable
         $owner = $this->brandOwner();
         $shop = $owner->assignedShop();
         if ($shop && $shop->favicon) {
-            return asset('storage/'.$shop->favicon);
+            return $shop->faviconUrl();
         }
         $fav = $owner->shop_favicon ?: AppSetting::getValue('app_logo', 'assets/img/logo-small.png');
         return asset($fav);

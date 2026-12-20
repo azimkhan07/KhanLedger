@@ -51,8 +51,12 @@ class AuthController extends Controller
                 return back()->withErrors(['email' => 'Your account is inactive.'])->onlyInput('email');
             }
             $request->session()->regenerate();
+            $user = Auth::guard('web')->user();
+            if (($user->isShopOwner() || $user->isStaff()) && $user->assignedShop()) {
+                return redirect()->route('brand.splash');
+            }
 
-            return redirect()->intended(route('dashboard'))->with('success', 'Welcome back, '.Auth::guard('web')->user()->name.'.');
+            return redirect()->intended(route('dashboard'))->with('success', 'Welcome back, '.$user->name.'.');
         }
 
         return back()->withErrors(['email' => 'Invalid email or password.'])->onlyInput('email');

@@ -21,11 +21,11 @@ class Shop extends Model
 
     public function logoUrl(): ?string
     {
-        return $this->logo ? asset('storage/'.$this->logo) : null;
+        return $this->logo ? asset($this->logo) : null;
     }
 
     public function faviconUrl(): ?string
     {
-        return $this->favicon ? asset('storage/'.$this->favicon) : null;
+        return $this->favicon ? asset($this->favicon) : null;
     }
 }

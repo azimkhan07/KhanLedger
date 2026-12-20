@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\InventoryApiController;
 use App\Http\Controllers\Api\ProductApiController;
 use App\Http\Controllers\Api\ReturnApiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BrandSplashController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
@@ -40,6 +41,8 @@ Route::post('super-admin/register', [SuperAdminRegistrationController::class, 's
 
 Route::middleware('auth:web,admin')->group(function () {
     Route::get('logout', LogoutController::class)->name('logout');
+    Route::get('brand-welcome', [BrandSplashController::class, 'index'])->name('brand.splash');
+    Route::get('brand-welcome/continue', [BrandSplashController::class, 'continue'])->name('brand.splash.continue');
     Route::get('language/{locale}', LanguageController::class)->name('language.switch');
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
