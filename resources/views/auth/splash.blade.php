@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $shopName }} - KhanLedger</title>
-    <link rel="icon" href="{{ auth()->user()->brandFaviconUrl() }}">
+    <link rel="icon" type="image/png" href="{{ auth()->user()->brandFaviconUrl() }}?v={{ time() }}">
+    <link rel="shortcut icon" href="{{ auth()->user()->brandFaviconUrl() }}?v={{ time() }}">
     @include('partials.css')
     <style>
         .splash-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; background:#f4f6f9; }

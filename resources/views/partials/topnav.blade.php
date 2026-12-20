@@ -4,7 +4,7 @@
     $navNotifications = $currentUser ? $currentUser->notifications()->latest()->take(5)->get() : collect();
     $appName = ($currentUser instanceof \App\Models\User) ? $currentUser->brandName() : \App\Models\AppSetting::getValue('app_name', config('app.name', 'KhanLedger'));
     $appLogoUrl = ($currentUser instanceof \App\Models\User) ? $currentUser->brandLogoUrl() : asset(\App\Models\AppSetting::getValue('app_logo', 'assets/img/logo.png')).'?v=3';
-    $appSmallLogo = ($currentUser instanceof \App\Models\User) ? $currentUser->brandFaviconUrl() : asset('assets/img/logo-small.png').'?v=3';
+    $appSmallLogo = ($currentUser instanceof \App\Models\User) ? $currentUser->brandFaviconUrl().'?v='.time() : asset('assets/img/logo-small.png').'?v=3';
 @endphp
 
 <div class="header">
