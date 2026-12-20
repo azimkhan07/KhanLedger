@@ -103,6 +103,12 @@
                         <span>{{ __('ui.payment') }}</span></a>
                 </li>
                 @endif
+                @if($u && $u->isSuperAdmin())
+                <li class="{{ request()->routeIs('settings.shops.*') ? 'active' : '' }}">
+                    <a href="{{ route('settings.shops.index') }}"><i data-feather="home"></i>
+                        <span>Shops</span></a>
+                </li>
+                @endif
                 @if($u && ($u->isSuperAdmin() || $u->isShopOwner()) && \App\Support\Access::can($u, 'users'))
                 <li class="{{ request()->routeIs('settings.users.*') ? 'active' : '' }}">
                     <a href="{{ route('settings.users.index') }}"><i data-feather="shield"></i>

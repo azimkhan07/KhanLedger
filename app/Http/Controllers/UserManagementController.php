@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
+use App\Models\Shop;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Avatar;
@@ -49,8 +50,9 @@ class UserManagementController extends Controller
 
         $modules = Access::MODULES;
         $globalModules = Access::globalModules();
+        $shops = Shop::orderBy('name')->get();
 
-        return view('settings.users', compact('users', 'modules', 'globalModules', 'context', 'countries', 'languageOptions', 'countryLanguages'));
+        return view('settings.users', compact('users', 'modules', 'globalModules', 'context', 'countries', 'languageOptions', 'countryLanguages', 'shops'));
     }
 
     public function store(Request $request)
@@ -70,6 +72,7 @@ class UserManagementController extends Controller
         $countries = CountryConfig::active();
 
         $data = $request->validate([
+            'shop_name' => ['nullable', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email', 'unique:admins,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
@@ -79,6 +82,9 @@ class UserManagementController extends Controller
             'allowed_locales.*' => ['string', 'max:10'],
             'status' => ['required', Rule::in(['active', 'inactive'])],
             'avatar' => ['nullable', 'image', 'max:2048'],
+            'shop_id' => ['nullable', 'exists:shops,id'],
+            'shop_logo' => ['nullable', 'image', 'max:4096'],
+            'shop_favicon' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $countryCode = strtoupper($data['country_code']);
@@ -86,14 +92,18 @@ class UserManagementController extends Controller
         $currency = $country['currency'] ?? 'USD';
         $allowedLocales = $this->allowedLocales($data['allowed_locales'] ?? [], $countryCode);
 
-        $avatar = $request->hasFile('avatar')
-            ? Avatar::store($request->file('avatar'))
-            : null;
+        $avatar = $request->hasFile('avatar') ? Avatar::store($request->file('avatar')) : null;
+        $shopLogo = $request->hasFile('shop_logo') ? Avatar::store($request->file('shop_logo')) : null;
+        $shopFavicon = $request->hasFile('shop_favicon') ? Avatar::store($request->file('shop_favicon')) : null;
 
-        User::create([
+        $user = User::create([
             'name' => $data['name'],
+            'shop_name' => ($data['shop_name'] ?? null) ?: ($data['name'] ?? 'Shop'),
+            'shop_id' => $data['shop_id'] ?? null,
             'email' => $data['email'],
             'avatar' => $avatar,
+            'shop_logo' => $shopLogo,
+            'shop_favicon' => $shopFavicon,
             'password' => Hash::make($data['password']),
             'role' => 'shop_owner',
             'country_code' => $countryCode,
@@ -109,7 +119,11 @@ class UserManagementController extends Controller
             ],
         ]);
 
-        return back()->with('success', 'Shop owner created.');
+        if (!empty($data['shop_id'])) {
+            Shop::where('id', $data['shop_id'])->update(['owner_user_id' => $user->id]);
+        }
+
+        return back()->with('success', 'Shop/owner created.');
     }
 
     private function storeStaff(Request $request, User $owner)
@@ -215,10 +229,17 @@ class UserManagementController extends Controller
         $countries = CountryConfig::active();
 
         $data = $request->validate([
+            'shop_name' => ['sometimes', 'required', 'string', 'max:255'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id), Rule::unique('admins', 'email')],
             'status' => ['required', Rule::in(['active', 'inactive'])],
             'country_code' => ['required', Rule::in(array_keys($countries))],
             'allowed_locales' => ['nullable', 'array'],
             'allowed_locales.*' => ['string', 'max:10'],
+            'avatar' => ['nullable', 'image', 'max:2048'],
+            'shop_id' => ['nullable', 'exists:shops,id'],
+            'shop_logo' => ['nullable', 'image', 'max:4096'],
+            'shop_favicon' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $newCountry = strtoupper($data['country_code']);
@@ -234,12 +255,26 @@ class UserManagementController extends Controller
             : ($user->allowed_locales ?? []);
         $allowedLocales = $this->allowedLocales($requestedLocales, $newCountry);
 
-        $user->update([
+        $payload = [
             'status' => $data['status'],
             'country_code' => $newCountry,
             'preferences' => $prefs,
             'allowed_locales' => $allowedLocales,
-        ]);
+        ];
+        foreach (['shop_name','name','email'] as $f) {
+            if (array_key_exists($f, $data)) $payload[$f] = $data[$f];
+        }
+        if ($request->hasFile('avatar')) $payload['avatar'] = Avatar::store($request->file('avatar'));
+        if ($request->hasFile('shop_logo')) $payload['shop_logo'] = Avatar::store($request->file('shop_logo'));
+        if ($request->hasFile('shop_favicon')) $payload['shop_favicon'] = Avatar::store($request->file('shop_favicon'));
+        if ($request->has('shop_id')) $payload['shop_id'] = $data['shop_id'] ?? null;
+
+        $user->update($payload);
+
+        Shop::where('owner_user_id', $user->id)->where('id', '!=', $user->shop_id)->update(['owner_user_id' => null]);
+        if ($user->shop_id) {
+            Shop::where('id', $user->shop_id)->update(['owner_user_id' => $user->id]);
+        }
 
         if ($countryChanged) {
             $this->propagateCountryToStaff($user, $newCountry, $allowedLocales);
@@ -251,8 +286,11 @@ class UserManagementController extends Controller
     private function updateStaff(Request $request, User $user)
     {
         $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id), Rule::unique('admins', 'email')],
             'status' => ['required', Rule::in(['active', 'inactive'])],
             'permissions' => ['nullable', 'array'],
+            'avatar' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $permissions = [];
@@ -263,12 +301,17 @@ class UserManagementController extends Controller
         $permissions['settings'] = false;
         $permissions['users'] = false;
 
-        $user->update([
+        $payload = [
             'status' => $data['status'],
             'permissions' => $permissions,
-        ]);
+        ];
+        if (array_key_exists('name', $data)) $payload['name'] = $data['name'];
+        if (array_key_exists('email', $data)) $payload['email'] = $data['email'];
+        if ($request->hasFile('avatar')) $payload['avatar'] = Avatar::store($request->file('avatar'));
 
-        return back()->with('success', 'Staff access updated.');
+        $user->update($payload);
+
+        return back()->with('success', 'Staff updated.');
     }
 
     private function propagateCountryToStaff(User $owner, string $countryCode, array $allowedLocales = []): void
@@ -297,11 +340,6 @@ class UserManagementController extends Controller
     private function allowedLocales(array $requested, string $countryCode): array
     {
         $allowed = \App\Support\Locales::codesForCountry($countryCode);
-
-        if ($allowed === []) {
-            return [];
-        }
-
         $selected = array_values(array_unique(array_filter(array_map('strtolower', $requested))));
 
         if ($selected === []) {

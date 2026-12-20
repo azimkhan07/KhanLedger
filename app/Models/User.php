@@ -23,8 +23,12 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'shop_name',
+        'shop_id',
         'email',
         'avatar',
+        'shop_logo',
+        'shop_favicon',
         'role',
         'country_code',
         'owner_id',
@@ -39,7 +43,7 @@ class User extends Authenticatable
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var list<string>
+     * @var array<int, string>
      */
     protected $hidden = [
         'password',
@@ -88,6 +92,11 @@ class User extends Authenticatable
         return $this->hasMany(self::class, 'owner_id');
     }
 
+    public function shop(): BelongsTo
+    {
+        return $this->belongsTo(Shop::class);
+    }
+
     /**
      * The country that governs taxes/language for this account.
      * Staff inherit the country of their shop owner.
@@ -104,5 +113,53 @@ class User extends Authenticatable
     public function avatarUrl(): string
     {
         return asset($this->avatar ?: Avatar::DEFAULT);
+    }
+
+    public function brandOwner(): self
+    {
+        return $this->isStaff() ? ($this->owner ?: $this) : $this;
+    }
+
+    public function assignedShop(): ?Shop
+    {
+        if ($this->relationLoaded('shop') && $this->shop) {
+            return $this->shop;
+        }
+        if ($this->shop_id) {
+            return Shop::find($this->shop_id);
+        }
+        if ($this->isShopOwner()) {
+            return Shop::where('owner_user_id', $this->id)->first();
+        }
+        return null;
+    }
+
+    public function brandName(): string
+    {
+        $owner = $this->brandOwner();
+        $shop = $owner->assignedShop();
+        return (string) (($shop->name ?? null) ?: $owner->shop_name ?: ($owner->name ?: config('app.name', 'KhanLedger')));
+    }
+
+    public function brandLogoUrl(): string
+    {
+        $owner = $this->brandOwner();
+        $shop = $owner->assignedShop();
+        if ($shop && $shop->logo) {
+            return asset('storage/'.$shop->logo);
+        }
+        $logo = $owner->shop_logo ?: AppSetting::getValue('app_logo', 'assets/img/logo.png');
+        return asset($logo);
+    }
+
+    public function brandFaviconUrl(): string
+    {
+        $owner = $this->brandOwner();
+        $shop = $owner->assignedShop();
+        if ($shop && $shop->favicon) {
+            return asset('storage/'.$shop->favicon);
+        }
+        $fav = $owner->shop_favicon ?: AppSetting::getValue('app_logo', 'assets/img/logo-small.png');
+        return asset($fav);
     }
 }

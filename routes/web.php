@@ -21,6 +21,7 @@ use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SuperAdminRegistrationController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SystemHealthController;
@@ -73,7 +74,10 @@ Route::middleware('auth:web,admin')->group(function () {
     });
 
     Route::middleware('module:users')->prefix('settings')->name('settings.')->group(function () {
-        Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
+        Route::get('shops', [ShopController::class, 'index'])->name('shops.index');
+    Route::post('shops', [ShopController::class, 'store'])->name('shops.store');
+    Route::put('shops/{shop}', [ShopController::class, 'update'])->name('shops.update');
+    Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
         Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
         Route::put('users/{user}', [UserManagementController::class, 'update'])->name('users.update');
         Route::put('users/{user}/password', [UserManagementController::class, 'updatePassword'])->name('users.password');

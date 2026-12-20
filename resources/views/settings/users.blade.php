@@ -32,6 +32,9 @@
                     <p class="text-muted mb-0">Create and manage your own staff. Staff language follows your country (Arabic + English for Arabic countries).</p>
                 @endif
             </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal"><i data-feather="plus"></i> {{ $context === 'owner' ? 'Add Shop Owner' : 'Add Staff' }}</button>
+            </div>
         </div>
     </div>
 
@@ -59,13 +62,26 @@
     </div>
     @endif
 
-    <div class="card">
-        <div class="card-header"><h5 class="card-title mb-0">{{ $context === 'owner' ? 'Create Shop Owner' : 'Create Staff' }}</h5></div>
-        <div class="card-body">
+    <div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">{{ $context === 'owner' ? 'Add Shop Owner' : 'Add Staff' }}</h5><button type="button" class="btn btn-sm-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
             <form method="POST" action="{{ route('settings.users.store') }}" class="row" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="role" value="{{ $context === 'owner' ? 'shop_owner' : 'staff' }}">
 
+                @if($context === 'owner')
+                    <div class="col-md-3 form-group">
+                        <label>Assign Shop</label>
+                        <select name="shop_id" class="form-select form-select-sm">
+                            <option value="">No shop (create shop first)</option>
+                            @foreach(($shops ?? []) as $shop)
+                                <option value="{{ $shop->id }}" {{ old('shop_id') == $shop->id ? 'selected' : '' }}>{{ $shop->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
                 <div class="col-md-3 form-group"><label>Name</label><input name="name" class="form-control form-control-sm" value="{{ old('name') }}" required></div>
                 <div class="col-md-3 form-group"><label>Email</label><input name="email" type="email" class="form-control form-control-sm" value="{{ old('email') }}" required></div>
                 <div class="col-md-3 form-group"><label>Profile Photo</label><input name="avatar" type="file" class="form-control form-control-sm" accept="image/*"><small class="text-muted">Optional</small></div>
@@ -154,6 +170,9 @@
 
                 <div class="col-12"><button class="btn btn-primary btn-sm">{{ $context === 'owner' ? 'Create Shop Owner' : 'Create Staff' }}</button></div>
             </form>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button></div>
+        </div>
         </div>
     </div>
 
@@ -301,17 +320,24 @@
                 $selectedLocales = is_array($u->allowed_locales) ? $u->allowed_locales : $mapped;
             @endphp
             <div class="modal fade" id="editOwner{{ $u->id }}" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog">
-                    <form method="POST" action="{{ route('settings.users.update', $u) }}" class="modal-content" id="owner-edit-form-{{ $u->id }}">
+                <div class="modal-dialog modal-lg">
+                    <form method="POST" action="{{ route('settings.users.update', $u) }}" class="modal-content" id="owner-edit-form-{{ $u->id }}" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
                         <div class="modal-header">
                             <h5 class="modal-title">Edit Owner - {{ $u->name }}</h5>
                             <button type="button" class="btn btn-sm-close" data-bs-dismiss="modal"></button>
                         </div>
-                        <div class="modal-body">
-                            <div class="mb-2">
-                                <label class="form-label">Country</label>
+                        <div class="modal-body row g-2">
+                            <div class="col-md-6"><label class="form-label small mb-0">Owner Name</label><input name="name" class="form-control form-control-sm" value="{{ $u->name }}" required></div>
+                            <div class="col-md-6"><label class="form-label small mb-0">Email</label><input name="email" type="email" class="form-control form-control-sm" value="{{ $u->email }}" required></div>
+                            <div class="col-md-6"><label class="form-label small mb-0">Assign Shop</label><select name="shop_id" class="form-select form-select-sm"><option value="">Unassigned</option>@foreach(($shops ?? []) as $shop)<option value="{{ $shop->id }}" {{ $u->shop_id == $shop->id ? 'selected' : '' }}>{{ $shop->name }}</option>@endforeach</select></div>
+                            <div class="col-md-6"><label class="form-label small mb-0">Shop Name</label><input name="shop_name" class="form-control form-control-sm" value="{{ $u->shop_name }}"></div>
+                            <div class="col-md-6"><label class="form-label small mb-0">Profile Photo</label><input name="avatar" type="file" class="form-control form-control-sm"></div>
+                            <div class="col-md-6"><label class="form-label small mb-0">Shop Logo</label><input name="shop_logo" type="file" class="form-control form-control-sm"></div>
+                            <div class="col-md-6"><label class="form-label small mb-0">Shop Favicon</label><input name="shop_favicon" type="file" class="form-control form-control-sm"></div>
+                            <div class="col-md-6">
+                                <label class="form-label small mb-0">Country</label>
                                 <select name="country_code" class="form-control form-control-sm owner-country-select" data-form="owner-edit-form-{{ $u->id }}">
                                     @foreach($countries as $code => $cfg)
                                         <option value="{{ $code }}" {{ $ownerCountry === $code ? 'selected' : '' }}>{{ \App\Support\Locales::flagEmoji($code) }} {{ $cfg['name'] }}</option>
