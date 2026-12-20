@@ -332,10 +332,7 @@
                             <div class="col-md-6"><label class="form-label small mb-0">Owner Name</label><input name="name" class="form-control form-control-sm" value="{{ $u->name }}" required></div>
                             <div class="col-md-6"><label class="form-label small mb-0">Email</label><input name="email" type="email" class="form-control form-control-sm" value="{{ $u->email }}" required></div>
                             <div class="col-md-6"><label class="form-label small mb-0">Assign Shop</label><select name="shop_id" class="form-select form-select-sm"><option value="">Unassigned</option>@foreach(($shops ?? []) as $shop)<option value="{{ $shop->id }}" {{ $u->shop_id == $shop->id ? 'selected' : '' }}>{{ $shop->name }}</option>@endforeach</select></div>
-                            <div class="col-md-6"><label class="form-label small mb-0">Shop Name</label><input name="shop_name" class="form-control form-control-sm" value="{{ $u->shop_name }}"></div>
                             <div class="col-md-6"><label class="form-label small mb-0">Profile Photo</label><input name="avatar" type="file" class="form-control form-control-sm"></div>
-                            <div class="col-md-6"><label class="form-label small mb-0">Shop Logo</label><input name="shop_logo" type="file" class="form-control form-control-sm"></div>
-                            <div class="col-md-6"><label class="form-label small mb-0">Shop Favicon</label><input name="shop_favicon" type="file" class="form-control form-control-sm"></div>
                             <div class="col-md-6">
                                 <label class="form-label small mb-0">Country</label>
                                 <select name="country_code" class="form-control form-control-sm owner-country-select" data-form="owner-edit-form-{{ $u->id }}">
