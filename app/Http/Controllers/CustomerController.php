@@ -20,7 +20,7 @@ class CustomerController extends Controller
         $preferences = auth()->user()->preferences ?? [];
         $countries = \App\Support\CountryConfig::optionsFor(auth()->user());
         $selectedCountry = old('country_code', $preferences['country_code'] ?? 'OTHER');
-        $nextCustomerNumber = ((int) CustMaster::max('customer_id')) + 1;
+        $nextCustomerNumber = CustMaster::nextCustomerNumber();
 
         return view('customer.create', compact('preferences', 'countries', 'selectedCountry', 'nextCustomerNumber'));
     }
@@ -63,7 +63,7 @@ class CustomerController extends Controller
             ], 'customer_id');
 
             DB::table('cust_master')->where('customer_id', $customerId)->update([
-                'customer_number' => (string) $customerId,
+                'customer_number' => CustMaster::formatCustomerNumber($now, $customerId),
             ]);
 
             foreach ((array) $request->input('sites', []) as $site) {

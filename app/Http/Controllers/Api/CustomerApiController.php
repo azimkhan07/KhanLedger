@@ -65,7 +65,7 @@ class CustomerApiController extends Controller
             ], 'customer_id');
 
             DB::table('cust_master')->where('customer_id', $customerId)->update([
-                'customer_number' => (string) $customerId,
+                'customer_number' => CustMaster::formatCustomerNumber($now, $customerId),
             ]);
 
             return CustMaster::findOrFail($customerId);
