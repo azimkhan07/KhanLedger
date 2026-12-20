@@ -19,7 +19,7 @@ class InventoryApiController extends Controller
         $query = trim((string) $request->query('q', ''));
         $filter = (string) $request->query('filter', 'all');
 
-        $allProducts = Product::with('inventory')
+        $allProducts = Product::with('inventory', 'supplier')
             ->when($query !== '', function ($builder) use ($query) {
                 $builder->where(function ($inner) use ($query) {
                     $inner->where('item_code', 'like', '%'.$query.'%')
@@ -50,7 +50,12 @@ class InventoryApiController extends Controller
                     'serial_number' => $product->serial_number ?? '',
                     'description' => $product->item_desc,
                     'uom' => $product->uom,
-                    'price' => $price,
+                    'supplier_name' => $product->supplier->supplier_name ?? '',
+                    'purchase_price' => (float) ($product->purchase_price ?? 0),
+                    'sale_price' => (float) ($product->sale_price ?? 0),
+                    'gst_rate' => (float) ($product->gst_rate ?? 18),
+                    'price' => $product->priceWithGst(),
+                    'base_price' => $price,
                     'quantity' => $quantity,
                     'defective_quantity' => $defective,
                     'min_stock' => $min,

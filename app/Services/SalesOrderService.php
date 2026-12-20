@@ -18,7 +18,7 @@ class SalesOrderService
     {
         return DB::transaction(function () use ($data, $lines, $userId) {
             $headerId = DB::table('sales_order_header')->insertGetId([
-                'soc_number' => $data['soc_number'],
+                'soc_number' => $data['soc_number'] ?: 'PENDING',
                 'customer_id' => $data['customer_id'] ?? 0,
                 'customer_number' => $data['customer_number'] ?? '',
                 'customer_name' => $data['customer_name'] ?? '',
@@ -37,6 +37,15 @@ class SalesOrderService
                 'org_id' => $data['org_id'] ?? '',
                 'country_code' => $data['country_code'] ?? '',
             ], 'soc_header_id');
+
+            DB::table('sales_order_header')
+                ->where('soc_header_id', $headerId)
+                ->update([
+                    'soc_number' => SalesOrderHeader::formatSocNumber(
+                        $data['order_date'] ?? now()->toDateString(),
+                        (int) $headerId
+                    ),
+                ]);
 
             foreach ($lines as $line) {
                 if (blank($line['item_description'] ?? null) && blank($line['item_code'] ?? null)) {

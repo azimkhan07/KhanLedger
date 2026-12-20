@@ -17,7 +17,7 @@ class ProductApiController extends Controller
     public function index(Request $request)
     {
         $query = trim((string) $request->query('q', ''));
-        $products = Product::with('inventory')
+        $products = Product::with('inventory', 'supplier')
             ->when($query !== '', function ($builder) use ($query) {
                 $builder->where(function ($inner) use ($query) {
                     $inner->where('item_code', 'like', '%'.$query.'%')
@@ -37,6 +37,12 @@ class ProductApiController extends Controller
                 'description' => $product->item_desc,
                 'uom' => $product->uom,
                 'price' => $product->unit_Price,
+                'supplier_id' => $product->supplier_id,
+                'supplier_name' => $product->supplier->supplier_name ?? '',
+                'purchase_price' => $product->purchase_price,
+                'sale_price' => $product->sale_price,
+                'gst_rate' => $product->gst_rate,
+                'sale_price_with_gst' => $product->priceWithGst(),
                 'quantity' => (int) ($product->inventory->quantity ?? 0),
                 'defective_quantity' => (int) ($product->inventory->defective_quantity ?? 0),
                 'min_stock' => (int) ($product->inventory->min_stock ?? $product->min_stock),
@@ -52,7 +58,11 @@ class ProductApiController extends Controller
             'serial_number' => ['nullable', 'string', 'max:100'],
             'item_desc' => ['required', 'string', 'max:500'],
             'uom' => ['nullable', 'string', 'max:50'],
+            'supplier_id' => ['nullable', 'integer', 'exists:supplier_master,supplier_id'],
             'unit_price' => ['nullable', 'numeric', 'min:0'],
+            'purchase_price' => ['nullable', 'numeric', 'min:0'],
+            'sale_price' => ['nullable', 'numeric', 'min:0'],
+            'gst_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'min_stock' => ['nullable', 'integer', 'min:0'],
             'max_stock' => ['nullable', 'integer', 'min:0'],
             'quantity' => ['nullable', 'integer', 'min:0'],
@@ -74,6 +84,10 @@ class ProductApiController extends Controller
         $preferences = auth()->user()->preferences ?? [];
         $orgId = $data['org_id'] ?? ($preferences['org_id'] ?? '');
         $now = now()->toDateString();
+        $purchasePrice = (float) ($data['purchase_price'] ?? 0);
+        $salePrice = (float) ($data['sale_price'] ?? $data['unit_price'] ?? 0);
+        $gstRate = (float) ($data['gst_rate'] ?? 18);
+        $unitPrice = round($salePrice * (1 + $gstRate / 100), 2);
 
         $product = Product::create([
             'item_code' => $data['item_code'],
@@ -82,7 +96,11 @@ class ProductApiController extends Controller
             'type' => 'product',
             'uom' => $data['uom'] ?? '',
             'weight' => '',
-            'unit_Price' => $data['unit_price'] ?? 0,
+            'supplier_id' => $data['supplier_id'] ?? null,
+            'unit_Price' => $unitPrice,
+            'purchase_price' => $purchasePrice,
+            'sale_price' => $salePrice,
+            'gst_rate' => $gstRate,
             'min_stock' => $data['min_stock'] ?? 0,
             'max_stock' => $data['max_stock'] ?? 0,
             'status' => 'Active',
@@ -115,6 +133,11 @@ class ProductApiController extends Controller
                 'description' => $product->item_desc,
                 'uom' => $product->uom,
                 'price' => $product->unit_Price,
+                'supplier_id' => $product->supplier_id,
+                'purchase_price' => $product->purchase_price,
+                'sale_price' => $product->sale_price,
+                'gst_rate' => $product->gst_rate,
+                'sale_price_with_gst' => $product->priceWithGst(),
                 'quantity' => (int) $inventory->quantity,
                 'defective_quantity' => (int) $inventory->defective_quantity,
             ],

@@ -94,7 +94,10 @@
                                     <th>Code</th>
                                     <th>Serial</th>
                                     <th>Description</th>
+                                    <th>Supplier</th>
                                     <th>UOM</th>
+                                    <th>Purchase</th>
+                                    <th>Sale + GST</th>
                                     <th>Stock</th>
                                     <th>Value</th>
                                     <th>Defective</th>
@@ -106,7 +109,7 @@
                             </thead>
                             <tbody id="stock-body">
                                 <tr>
-                                    <td colspan="11" class="empty-state">Loading inventory...</td>
+                                    <td colspan="14" class="empty-state">Loading inventory...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -170,15 +173,46 @@
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
+                                    <label>Supplier</label>
+                                    <select class="form-control form-control-sm" name="supplier_id" id="add-product-supplier">
+                                        <option value="">Select supplier</option>
+                                        @foreach($suppliers as $supplier)
+                                            <option value="{{ $supplier->supplier_id }}">{{ $supplier->supplier_name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
                                     <label>UOM</label>
                                     <input type="text" class="form-control form-control-sm" name="uom">
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>Unit Price</label>
+                                    <label>Purchase Cost</label>
                                     <input type="number" step="0.01" min="0" class="form-control form-control-sm"
-                                        name="unit_price" value="0">
+                                        name="purchase_price" id="add-product-purchase" value="0">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Sale Price (before GST)</label>
+                                    <input type="number" step="0.01" min="0" class="form-control form-control-sm"
+                                        name="sale_price" id="add-product-sale" value="0">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>GST %</label>
+                                    <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm"
+                                        name="gst_rate" id="add-product-gst" value="18">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group mb-0">
+                                    <label>Sale Price (with GST)</label>
+                                    <input type="text" class="form-control form-control-sm" id="add-product-price-with-gst" value="0.00" readonly>
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -311,7 +345,7 @@
                 $('#inventory-defective').text(meta?.defective_quantity || 0);
 
                 if (!items.length) {
-                    $('#stock-body').html('<tr><td colspan="11" class="empty-state">No inventory items found.</td></tr>');
+                    $('#stock-body').html('<tr><td colspan="14" class="empty-state">No inventory items found.</td></tr>');
                     return;
                 }
 
@@ -323,7 +357,10 @@
                             <td>${window.escapeHtml(item.code || '')}</td>
                             <td>${serial}</td>
                             <td>${window.escapeHtml(item.description || '')}</td>
+                            <td>${window.escapeHtml(item.supplier_name || '-')}</td>
                             <td>${window.escapeHtml(item.uom || '')}</td>
+                            <td>${window.formatMoney(item.purchase_price || 0)}</td>
+                            <td>${window.formatMoney(item.price || 0)}</td>
                             <td><strong>${item.quantity}</strong></td>
                             <td>${window.formatMoney(item.value)}</td>
                             <td>${item.defective_quantity}</td>
@@ -420,7 +457,19 @@
                 }, 220);
             });
 
-            $('#add-product-modal').on('shown.bs.modal', function () { $('#add-product-serial').trigger('focus'); });
+            const updateProductPriceWithGst = function() {
+                const price = Number($('#add-product-sale').val() || 0);
+                const gst = Number($('#add-product-gst').val() || 0);
+                $('#add-product-price-with-gst').val((price * (1 + gst / 100)).toFixed(2));
+            };
+
+            $('#add-product-sale, #add-product-gst').on('input', updateProductPriceWithGst);
+            updateProductPriceWithGst();
+
+            $('#add-product-modal').on('shown.bs.modal', function () {
+                updateProductPriceWithGst();
+                $('#add-product-serial').trigger('focus');
+            });
             $('#refresh-inventory').on('click', function() {
                 if (activeFilter === 'movements') {
                     loadMovements();

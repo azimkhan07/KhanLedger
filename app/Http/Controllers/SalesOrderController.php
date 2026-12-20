@@ -40,10 +40,11 @@ class SalesOrderController extends Controller
             'code' => $product->item_code,
             'description' => $product->item_desc,
             'uom' => $product->uom,
-            'price' => $product->unit_Price,
+            'price' => $product->sale_price ?: $product->unit_Price,
+            'gst_rate' => $product->gst_rate ?: 18,
         ])->values();
         $preferences = auth()->user()->preferences ?? [];
-        $nextSocNumber = ((int) SalesOrderHeader::max('soc_number')) + 1;
+        $nextSocNumber = SalesOrderHeader::nextSocNumber();
         $statuses = ['Pending', 'Confirmed', 'Processing', 'Completed'];
         $countries = CountryConfig::optionsFor(auth()->user());
         $selectedCountry = $preferences['country_code'] ?? ($preferences['default_country'] ?? 'OTHER');
@@ -54,7 +55,7 @@ class SalesOrderController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'soc_number' => ['required', 'integer'],
+            'soc_number' => ['required', 'string', 'max:100'],
             'customer_id' => ['nullable', 'integer'],
             'customer_number' => ['nullable', 'string', 'max:500'],
             'customer_name' => ['nullable', 'string', 'max:500'],

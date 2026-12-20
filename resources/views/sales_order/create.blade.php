@@ -29,8 +29,8 @@
                         <div class="row g-3">
                             <div class="col-6 col-md-3">
                                 <label class="form-label">SOC Number <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control form-control-sm" name="soc_number"
-                                    value="{{ old('soc_number', $nextSocNumber) }}" min="1" step="1" readonly required />
+                                <input type="text" class="form-control form-control-sm" name="soc_number"
+                                    value="{{ old('soc_number', $nextSocNumber) }}" maxlength="100" readonly required />
                             </div>
                             <div class="col-6 col-md-3">
                                 <label class="form-label">Order Date</label>

@@ -18,6 +18,16 @@ class SalesOrderHeader extends Model
         'canceled_at' => 'datetime',
     ];
 
+    public static function formatSocNumber(string $date, int $key): string
+    {
+        return 'ON'.date('dmY', strtotime($date)).$key;
+    }
+
+    public static function nextSocNumber(): string
+    {
+        return self::formatSocNumber(now()->toDateString(), ((int) static::max('soc_header_id')) + 1);
+    }
+
     public function lines()
     {
         return $this->hasMany(SalesOrderLine::class, 'soc_header_id', 'soc_header_id');
