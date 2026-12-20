@@ -83,9 +83,9 @@ class Locales
     {
         return [
             'en' => 'English',
-            'ar' => 'العربية',
-            'fr' => 'Français',
-            'es' => 'Español',
+            'ar' => 'Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©',
+            'fr' => 'FranÃ§ais',
+            'es' => 'EspaÃ±ol',
             'de' => 'Deutsch',
         ];
     }
@@ -214,7 +214,7 @@ class Locales
             'fr' => self::flagEmoji('FR'),
             'es' => self::flagEmoji('ES'),
             'de' => self::flagEmoji('DE'),
-            default => '🌐',
+            default => 'ðŸŒ',
         };
     }
 
@@ -222,7 +222,7 @@ class Locales
     {
         $code = strtoupper(trim((string) $code));
         if (strlen($code) !== 2 || ! ctype_alpha($code)) {
-            return '🌐';
+            return 'ðŸŒ';
         }
 
         $first = 0x1F1E6 + (ord($code[0]) - ord('A'));
@@ -231,3 +231,4 @@ class Locales
         return mb_convert_encoding(pack('N2', $first, $second), 'UTF-8', 'UTF-32BE');
     }
 }
+

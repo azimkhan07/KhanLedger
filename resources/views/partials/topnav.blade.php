@@ -2,9 +2,9 @@
     $currentUser = auth()->user();
     $unreadCount = $currentUser ? $currentUser->unreadNotifications()->count() : 0;
     $navNotifications = $currentUser ? $currentUser->notifications()->latest()->take(5)->get() : collect();
-    $appName = \App\Models\AppSetting::getValue('app_name', config('app.name', 'KhanLedger'));
-    $appLogo = \App\Models\AppSetting::getValue('app_logo', 'assets/img/logo.png');
-    $appLogoUrl = asset($appLogo).($appLogo === 'assets/img/logo.png' ? '?v=3' : '');
+    $appName = ($currentUser instanceof \App\Models\User) ? $currentUser->brandName() : \App\Models\AppSetting::getValue('app_name', config('app.name', 'KhanLedger'));
+    $appLogoUrl = ($currentUser instanceof \App\Models\User) ? $currentUser->brandLogoUrl() : asset(\App\Models\AppSetting::getValue('app_logo', 'assets/img/logo.png')).'?v=3';
+    $appSmallLogo = ($currentUser instanceof \App\Models\User) ? $currentUser->brandFaviconUrl() : asset('assets/img/logo-small.png').'?v=3';
 @endphp
 
 <div class="header">
@@ -14,7 +14,7 @@
             <img src="{{ $appLogoUrl }}" alt="{{ $appName }}" onerror="this.src='{{ asset('assets/img/logo.png') }}?v=3'">
         </a>
         <a href="{{ route('dashboard') }}" class="logo logo-small">
-            <img src="{{ asset('assets/img/logo-small.png') }}?v=3" alt="{{ $appName }}" width="30" height="30">
+            <img src="{{ $appSmallLogo }}" alt="{{ $appName }}" width="30" height="30" onerror="this.src='{{ asset('assets/img/logo-small.png') }}?v=3'">
         </a>
     </div>
 

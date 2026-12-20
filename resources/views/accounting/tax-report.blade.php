@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 @section('title', 'Tax Report - KhanLedger')
 @section('content')
 <div class="page-header">

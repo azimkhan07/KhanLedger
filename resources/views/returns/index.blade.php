@@ -52,10 +52,11 @@
                                 <div class="form-group">
                                     <label>Reason <span class="text-danger">*</span></label>
                                     <select class="form-control form-control-sm" id="return-reason" required>
-                                        <option value="defective">Defective</option>
-                                        <option value="wrong_item">Wrong Item</option>
-                                        <option value="other">Other</option>
+                                        <option value="defective">Defective (goes to defective items)</option>
+                                        <option value="wrong_item">Wrong Item (return to stock)</option>
+                                        <option value="other">Other (return to stock)</option>
                                     </select>
+                                    <small class="text-muted" id="return-reason-help">Defective items go to defective bucket, not sellable stock.</small>
                                 </div>
                             </div>
                             <div class="col-12">
@@ -95,13 +96,10 @@
                             <button class="nav-link active return-tab" data-status="all">All</button>
                         </li>
                         <li class="nav-item">
-                            <button class="nav-link return-tab" data-status="defective">Defective</button>
+                            <button class="nav-link return-tab" data-status="restocked">Returned to Stock</button>
                         </li>
                         <li class="nav-item">
-                            <button class="nav-link return-tab" data-status="wrong_item">Wrong Item</button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link return-tab" data-status="other">Other</button>
+                            <button class="nav-link return-tab" data-status="defective">Defective Items</button>
                         </li>
                     </ul>
 
@@ -141,21 +139,17 @@
             let productRequest = 0;
 
             const reasonLabel = function(reason) {
-                return {
-                    defective: 'Defective',
-                    wrong_item: 'Wrong Item',
-                    other: 'Other',
-                }[reason] || reason;
+                return { defective: 'Defective', wrong_item: 'Wrong Item', other: 'Other' }[reason] || reason;
             };
-
-            const reasonBadge = function(reason) {
-                const classes = {
-                    defective: 'badge-soft-danger',
-                    wrong_item: 'badge-soft-warning',
-                    other: 'badge-soft-secondary',
-                };
-
-                return `<span class="badge ${classes[reason] || 'badge-soft-secondary'}">${reasonLabel(reason)}</span>`;
+            const dispositionMeta = function(item) {
+                if (item.status === 'defective' || item.disposition === 'defective') {
+                    return { label: 'Defective Item', cls: 'badge-soft-danger' };
+                }
+                return { label: 'Returned to Stock', cls: 'badge-soft-success' };
+            };
+            const reasonBadge = function(item) {
+                const d = dispositionMeta(item);
+                return `<span class="badge ${d.cls}">${d.label}</span><div class="small text-muted">${window.escapeHtml(reasonLabel(item.reason))}</div>`;
             };
 
             const renderProducts = function(products, query) {
@@ -233,25 +227,22 @@
                     $('#return-body').html('<tr><td colspan="7" class="empty-state">No returns found.</td></tr>');
                     return;
                 }
-
                 let html = '';
                 returns.forEach(function(item) {
                     const products = (item.items || []).map(function(line) {
-                        return `${window.escapeHtml(line.item_code)} (${line.quantity})`;
+                        return `${window.escapeHtml(line.item_code || '')} (${line.quantity})`;
                     }).join('<br>');
-
                     html += `
                         <tr>
-                            <td>${window.escapeHtml(item.return_number)}</td>
-                            <td>${window.escapeHtml(item.created_at)}</td>
+                            <td>${window.escapeHtml(item.return_number || '')}</td>
+                            <td>${window.escapeHtml(item.created_at || '')}</td>
                             <td>${products || '-'}</td>
-                            <td>${item.total_quantity}</td>
-                            <td>${reasonBadge(item.reason)}</td>
+                            <td>${item.total_quantity || 0}</td>
+                            <td>${reasonBadge(item)}</td>
                             <td>${window.escapeHtml(item.customer_name || '-')}</td>
                             <td>${window.escapeHtml(item.remark || '-')}</td>
                         </tr>`;
                 });
-
                 $('#return-body').html(html);
             };
 
@@ -273,6 +264,10 @@
             });
 
             $('#refresh-returns').on('click', loadReturns);
+            $('#return-reason').on('change', function() {
+                const defective = $(this).val() === 'defective';
+                $('#return-reason-help').text(defective ? 'Defective items go to defective bucket, not sellable stock.' : 'This item will be returned to sellable stock.');
+            }).trigger('change');
 
             $('#return-form').on('submit', function(event) {
                 event.preventDefault();

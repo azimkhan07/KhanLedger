@@ -14,6 +14,10 @@ class Product extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'unit_Price' => 'float',
+    ];
+
     public function inventory()
     {
         return $this->hasOne(Inventory::class, 'product_id', 'item_id');

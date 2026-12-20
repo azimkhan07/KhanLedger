@@ -82,7 +82,7 @@
                     </li>
                 </ul>
                 <input type="search" class="form-control form-control-sm" id="inventory-search"
-                    placeholder="Search item code or description..." style="max-width: 280px;">
+                    placeholder="Scan/search code, serial, description..." style="max-width: 320px;">
             </div>
 
             <div class="tab-content">
@@ -92,6 +92,7 @@
                             <thead>
                                 <tr>
                                     <th>Code</th>
+                                    <th>Serial</th>
                                     <th>Description</th>
                                     <th>UOM</th>
                                     <th>Stock</th>
@@ -105,7 +106,7 @@
                             </thead>
                             <tbody id="stock-body">
                                 <tr>
-                                    <td colspan="10" class="empty-state">Loading inventory...</td>
+                                    <td colspan="11" class="empty-state">Loading inventory...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -150,11 +151,18 @@
                         <div class="row">
                             <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>Item Code <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control form-control-sm" name="item_code" required>
+                                    <label>Serial / Barcode <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control form-control-sm" name="serial_number" id="add-product-serial" placeholder="Scan serial number" autofocus>
+                                    <small class="text-muted">Scan karein; serial na ho to code neeche dalein.</small>
                                 </div>
                             </div>
-                            <div class="col-md-8">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Item Code (serial na ho to)</label>
+                                    <input type="text" class="form-control form-control-sm" name="item_code" id="add-product-code" placeholder="Manual code (optional if serial)">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
                                 <div class="form-group">
                                     <label>Description <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control form-control-sm" name="item_desc" required>
@@ -303,17 +311,19 @@
                 $('#inventory-defective').text(meta?.defective_quantity || 0);
 
                 if (!items.length) {
-                    $('#stock-body').html('<tr><td colspan="10" class="empty-state">No inventory items found.</td></tr>');
+                    $('#stock-body').html('<tr><td colspan="11" class="empty-state">No inventory items found.</td></tr>');
                     return;
                 }
 
                 let html = '';
                 items.forEach(function(item) {
+                    const serial = window.escapeHtml(item.serial_number || '-');
                     html += `
                         <tr>
-                            <td>${window.escapeHtml(item.code)}</td>
-                            <td>${window.escapeHtml(item.description)}</td>
-                            <td>${window.escapeHtml(item.uom)}</td>
+                            <td>${window.escapeHtml(item.code || '')}</td>
+                            <td>${serial}</td>
+                            <td>${window.escapeHtml(item.description || '')}</td>
+                            <td>${window.escapeHtml(item.uom || '')}</td>
                             <td><strong>${item.quantity}</strong></td>
                             <td>${window.formatMoney(item.value)}</td>
                             <td>${item.defective_quantity}</td>
@@ -410,6 +420,7 @@
                 }, 220);
             });
 
+            $('#add-product-modal').on('shown.bs.modal', function () { $('#add-product-serial').trigger('focus'); });
             $('#refresh-inventory').on('click', function() {
                 if (activeFilter === 'movements') {
                     loadMovements();
@@ -429,15 +440,20 @@
 
             $('#add-product-form').on('submit', function(event) {
                 event.preventDefault();
-
                 const $form = $(this);
-
-                window.axios.post('{{ route('api.products.store') }}', $form.serialize())
+                const payload = window.formToObject(this);
+                if (!String(payload.serial_number || '').trim() && !String(payload.item_code || '').trim()) {
+                    window.notify('error', 'Serial number scan karein ya item code dalein.');
+                    $('#add-product-serial').trigger('focus');
+                    return;
+                }
+                window.axios.post('{{ route('api.products.store') }}', payload)
                     .then(function(response) {
                         window.notify('success', response.data.message);
                         $form[0].reset();
                         addProductModal.hide();
                         loadInventory();
+                        loadMovements();
                     })
                     .catch(function(error) {
                         window.notify('error', window.formErrorMessage(error));

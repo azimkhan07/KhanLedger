@@ -23,7 +23,9 @@ class ReturnApiController extends Controller
         $status = (string) $request->query('status', 'all');
 
         $returns = ReturnHeader::with('items')
-            ->when($status !== 'all', fn ($builder) => $builder->where('status', $status))
+            ->when($status === 'restocked', fn ($builder) => $builder->whereIn('status', ['restocked', 'wrong_item', 'exchange', 'other']))
+            ->when($status === 'defective', fn ($builder) => $builder->where('status', 'defective'))
+            ->when($status === 'closed', fn ($builder) => $builder->where('status', 'closed'))
             ->orderByDesc('id')
             ->limit(100)
             ->get();
@@ -36,6 +38,7 @@ class ReturnApiController extends Controller
                 'customer_name' => $return->customer_name,
                 'reason' => $return->reason,
                 'status' => $return->status,
+                'disposition' => $return->status === 'defective' ? 'defective' : ($return->status === 'closed' ? 'closed' : 'restocked'),
                 'remark' => $return->remark,
                 'total_quantity' => (int) $return->total_quantity,
                 'created_at' => optional($return->created_at)->format('Y-m-d H:i'),
@@ -68,6 +71,8 @@ class ReturnApiController extends Controller
             'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
         ]);
 
+        $disposition = $data['reason'] === 'defective' ? 'defective' : 'restocked';
+
         $preferences = auth()->user()->preferences ?? [];
         $orgId = $data['org_id'] ?? ($preferences['org_id'] ?? '');
         $salesOrder = !empty($data['sales_order_id'])
@@ -81,14 +86,14 @@ class ReturnApiController extends Controller
             $customerName = CustMaster::where('customer_id', $customerId)->value('customer_name');
         }
 
-        $return = DB::transaction(function () use ($data, $orgId, $salesOrder, $customerId, $customerName) {
+        $return = DB::transaction(function () use ($data, $orgId, $salesOrder, $customerId, $customerName, $disposition) {
             $returnId = DB::table('returns')->insertGetId([
                 'return_number' => 'TEMP-'.uniqid(),
                 'sales_order_id' => $salesOrder?->soc_header_id,
                 'customer_id' => $customerId ?? 0,
                 'customer_name' => $customerName ?? '',
                 'reason' => $data['reason'],
-                'status' => $data['reason'],
+                'status' => $disposition,
                 'remark' => $data['remark'] ?? '',
                 'total_quantity' => 0,
                 'user_id' => auth()->id(),
@@ -111,18 +116,18 @@ class ReturnApiController extends Controller
                     'item_description' => $product->item_desc,
                     'quantity' => $quantity,
                     'reason' => $data['reason'],
-                    'status' => $data['reason'],
+                    'status' => $disposition,
                     'unit_price' => $unitPrice,
                     'line_total' => $lineTotal,
                 ]);
 
-                if ($data['reason'] === 'defective') {
+                if ($disposition === 'defective') {
                     $this->inventory->move(
                         $product->item_id,
                         'return',
                         0,
                         $quantity,
-                        $data['remark'] ?? 'Customer return',
+                        $data['remark'] ?? 'Customer return (defective)',
                         'return',
                         (string) $returnId,
                         'defective',
@@ -135,10 +140,10 @@ class ReturnApiController extends Controller
                         'return',
                         $quantity,
                         0,
-                        $data['remark'] ?? 'Customer return',
+                        $data['remark'] ?? 'Customer return (restocked)',
                         'return',
                         (string) $returnId,
-                        $data['reason'],
+                        'restocked',
                         auth()->id(),
                         $orgId
                     );
@@ -153,12 +158,15 @@ class ReturnApiController extends Controller
             return ReturnHeader::with('items')->findOrFail($returnId);
         });
 
-        $this->notifier->notifyUsers('return.created', 'Return Created', 'Return '.$return->return_number.' recorded ('.$return->status.').', [
+        $msg = $disposition === 'defective'
+            ? 'Return '.$return->return_number.' saved in defective items.'
+            : 'Return '.$return->return_number.' saved and stock updated.';
+        $this->notifier->notifyUsers('return.created', 'Return Created', 'Return '.$return->return_number.' recorded ('.$disposition.').', [
             'url' => route('returns.index'), 'icon' => 'rotate-ccw', 'ref_type' => ReturnHeader::class, 'ref_id' => $return->id,
         ]);
 
         return response()->json([
-            'message' => 'Return '.$return->return_number.' saved. Inventory updated.',
+            'message' => $msg,
             'data' => $return,
         ], 201);
     }

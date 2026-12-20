@@ -23,6 +23,7 @@ class InventoryApiController extends Controller
             ->when($query !== '', function ($builder) use ($query) {
                 $builder->where(function ($inner) use ($query) {
                     $inner->where('item_code', 'like', '%'.$query.'%')
+                        ->orWhere('serial_number', 'like', '%'.$query.'%')
                         ->orWhere('item_desc', 'like', '%'.$query.'%');
                 });
             })
@@ -46,6 +47,7 @@ class InventoryApiController extends Controller
                 return [
                     'id' => $product->item_id,
                     'code' => $product->item_code,
+                    'serial_number' => $product->serial_number ?? '',
                     'description' => $product->item_desc,
                     'uom' => $product->uom,
                     'price' => $price,

@@ -21,6 +21,7 @@ class ProductApiController extends Controller
             ->when($query !== '', function ($builder) use ($query) {
                 $builder->where(function ($inner) use ($query) {
                     $inner->where('item_code', 'like', '%'.$query.'%')
+                        ->orWhere('serial_number', 'like', '%'.$query.'%')
                         ->orWhere('item_desc', 'like', '%'.$query.'%');
                 });
             })
@@ -32,6 +33,7 @@ class ProductApiController extends Controller
             'data' => $products->map(fn ($product) => [
                 'id' => $product->item_id,
                 'code' => $product->item_code,
+                'serial_number' => $product->serial_number ?? '',
                 'description' => $product->item_desc,
                 'uom' => $product->uom,
                 'price' => $product->unit_Price,
@@ -46,7 +48,8 @@ class ProductApiController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'item_code' => ['required', 'string', 'max:50', Rule::unique('product', 'item_code')],
+            'item_code' => ['nullable', 'string', 'max:50', Rule::unique('product', 'item_code')],
+            'serial_number' => ['nullable', 'string', 'max:100'],
             'item_desc' => ['required', 'string', 'max:500'],
             'uom' => ['nullable', 'string', 'max:50'],
             'unit_price' => ['nullable', 'numeric', 'min:0'],
@@ -57,12 +60,24 @@ class ProductApiController extends Controller
             'org_id' => ['nullable', 'string', 'max:50'],
         ]);
 
+        $serial = trim((string) ($data['serial_number'] ?? ''));
+        $code = trim((string) ($data['item_code'] ?? ''));
+        if ($code === '' && $serial !== '') {
+            $code = $serial;
+        }
+        if ($code === '') {
+            return response()->json(['message' => 'Item code or serial number is required.'], 422);
+        }
+        $data['item_code'] = $code;
+        $data['serial_number'] = $serial;
+
         $preferences = auth()->user()->preferences ?? [];
         $orgId = $data['org_id'] ?? ($preferences['org_id'] ?? '');
         $now = now()->toDateString();
 
         $product = Product::create([
             'item_code' => $data['item_code'],
+            'serial_number' => $data['serial_number'] ?? '',
             'item_desc' => $data['item_desc'],
             'type' => 'product',
             'uom' => $data['uom'] ?? '',
@@ -96,6 +111,7 @@ class ProductApiController extends Controller
             'data' => [
                 'id' => $product->item_id,
                 'code' => $product->item_code,
+                'serial_number' => $product->serial_number ?? '',
                 'description' => $product->item_desc,
                 'uom' => $product->uom,
                 'price' => $product->unit_Price,

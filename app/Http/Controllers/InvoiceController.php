@@ -57,8 +57,9 @@ class InvoiceController extends Controller
         $preferences = auth()->user()->preferences ?? [];
         $countries = \App\Support\CountryConfig::optionsFor(auth()->user());
         $selectedCountry = old('country_code', $preferences['country_code'] ?? 'OTHER');
+        $salesOrders = \App\Models\SalesOrderHeader::with('lines')->orderByDesc('soc_header_id')->limit(200)->get();
 
-        return view('invoice.create', compact('customers', 'banks', 'preferences', 'countries', 'selectedCountry'));
+        return view('invoice.create', compact('customers', 'banks', 'preferences', 'countries', 'selectedCountry', 'salesOrders'));
     }
 
     public function store(Request $request)
