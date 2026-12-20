@@ -56,7 +56,7 @@
                                 <div class="form-group">
                                     <label>Customer Number <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control form-control-sm" name="customer_number"
-                                        value="{{ old('customer_number') }}" />
+                                        value="{{ old('customer_number', $nextCustomerNumber) }}" readonly required />
                                 </div>
                             </div>
                             <div class="col-md-3">

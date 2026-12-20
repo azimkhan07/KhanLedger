@@ -64,11 +64,8 @@ class CustomerApiController extends Controller
                 'updated by' => (string) auth()->id(),
             ], 'customer_id');
 
-            $number = filled($data['customer_number'] ?? null)
-                ? $data['customer_number']
-                : 'CUS-'.str_pad((string) $customerId, 5, '0', STR_PAD_LEFT);
             DB::table('cust_master')->where('customer_id', $customerId)->update([
-                'customer_number' => $number,
+                'customer_number' => (string) $customerId,
             ]);
 
             return CustMaster::findOrFail($customerId);
