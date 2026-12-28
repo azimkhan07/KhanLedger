@@ -75,8 +75,14 @@ class AccountingController extends Controller
     public function ledger(Request $request, string $id)
     {
         $account = Account::findOrFail($id);
-        $from = $request->query('from');
-        $to = $request->query('to');
+        $range = \App\Support\CountryConfig::reportRange(
+            auth()->user()->preferences['country_code'] ?? 'OTHER',
+            $request->query('from'),
+            $request->query('to')
+        );
+        $from = $range['from'];
+        $to = $range['to'];
+        $fy = $range['fy'];
 
         $base = VoucherEntry::with('voucher')
             ->where('voucher_entries.account_id', $account->id)
@@ -113,7 +119,7 @@ class AccountingController extends Controller
             ]);
         }
 
-        return view('accounting.ledger', compact('account', 'entries', 'running', 'opening', 'closing', 'from', 'to'));
+        return view('accounting.ledger', compact('account', 'entries', 'running', 'opening', 'closing', 'from', 'to', 'fy'));
     }
 
     public function vouchers(Request $request)
@@ -346,8 +352,14 @@ class AccountingController extends Controller
 
     public function dayBook(Request $request)
     {
-        $from = $request->query('from');
-        $to = $request->query('to');
+        $range = \App\Support\CountryConfig::reportRange(
+            auth()->user()->preferences['country_code'] ?? 'OTHER',
+            $request->query('from'),
+            $request->query('to')
+        );
+        $from = $range['from'];
+        $to = $range['to'];
+        $fy = $range['fy'];
 
         $vouchers = Voucher::with('entries.account')
             ->when($from, fn ($query) => $query->whereDate('voucher_date', '>=', $from))
@@ -365,13 +377,19 @@ class AccountingController extends Controller
             return response()->json(['data' => $vouchers, 'totals' => $totals]);
         }
 
-        return view('accounting.day-book', compact('vouchers', 'totals', 'from', 'to'));
+        return view('accounting.day-book', compact('vouchers', 'totals', 'from', 'to', 'fy'));
     }
 
     public function profitAndLoss(Request $request)
     {
-        $from = $request->query('from');
-        $to = $request->query('to');
+        $range = \App\Support\CountryConfig::reportRange(
+            auth()->user()->preferences['country_code'] ?? 'OTHER',
+            $request->query('from'),
+            $request->query('to')
+        );
+        $from = $range['from'];
+        $to = $range['to'];
+        $fy = $range['fy'];
 
         $accounts = Account::whereIn('type', ['income', 'expense'])
             ->withSum(['entries as debit_total' => function ($q) use ($from, $to) {
@@ -406,11 +424,12 @@ class AccountingController extends Controller
             return response()->json(compact('income', 'expenses', 'totalIncome', 'totalExpense', 'netProfit'));
         }
 
-        return view('accounting.profit-loss', compact('income', 'expenses', 'totalIncome', 'totalExpense', 'netProfit', 'from', 'to'));
+        return view('accounting.profit-loss', compact('income', 'expenses', 'totalIncome', 'totalExpense', 'netProfit', 'from', 'to', 'fy'));
     }
 
     public function balanceSheet(Request $request)
     {
+        $fy = \App\Support\CountryConfig::financialYearBounds(auth()->user()->preferences['country_code'] ?? 'OTHER');
         $asOf = $request->query('as_of');
 
         $accounts = Account::whereIn('type', ['asset', 'liability', 'equity', 'income', 'expense'])
@@ -446,15 +465,21 @@ class AccountingController extends Controller
             return response()->json(compact('assets', 'liabilities', 'equity', 'retainedEarnings', 'totalAssets', 'totalLiabilities', 'totalEquity'));
         }
 
-        return view('accounting.balance-sheet', compact('assets', 'liabilities', 'equity', 'retainedEarnings', 'totalAssets', 'totalLiabilities', 'totalEquity', 'asOf'));
+        return view('accounting.balance-sheet', compact('assets', 'liabilities', 'equity', 'retainedEarnings', 'totalAssets', 'totalLiabilities', 'totalEquity', 'asOf', 'fy'));
     }
 
     public function partyLedger(Request $request)
     {
         $type = $request->query('type', 'customer');
         $party = $request->query('party');
-        $from = $request->query('from');
-        $to = $request->query('to');
+        $range = \App\Support\CountryConfig::reportRange(
+            auth()->user()->preferences['country_code'] ?? 'OTHER',
+            $request->query('from'),
+            $request->query('to')
+        );
+        $from = $range['from'];
+        $to = $range['to'];
+        $fy = $range['fy'];
 
         $customers = CustMaster::orderBy('customer_name')->get(['customer_id', 'customer_name', 'customer_number']);
         $suppliers = PaymentMaster::query()
@@ -557,13 +582,19 @@ class AccountingController extends Controller
             $party = $customerName ?: $party;
         }
 
-        return view('accounting.party-ledger', compact('type', 'party', 'from', 'to', 'customers', 'suppliers', 'rows', 'opening', 'closing'));
+        return view('accounting.party-ledger', compact('type', 'party', 'from', 'to', 'customers', 'suppliers', 'rows', 'opening', 'closing', 'fy'));
     }
 
     public function cashBook(Request $request)
     {
-        $from = $request->query('from');
-        $to = $request->query('to');
+        $range = \App\Support\CountryConfig::reportRange(
+            auth()->user()->preferences['country_code'] ?? 'OTHER',
+            $request->query('from'),
+            $request->query('to')
+        );
+        $from = $range['from'];
+        $to = $range['to'];
+        $fy = $range['fy'];
 
         $accounts = Account::where('status', 'active')
             ->where(function ($q) {
@@ -613,13 +644,19 @@ class AccountingController extends Controller
             'opening' => round($opening, 2),
         ];
 
-        return view('accounting.cash-book', compact('accounts', 'entries', 'totals', 'from', 'to'));
+        return view('accounting.cash-book', compact('accounts', 'entries', 'totals', 'from', 'to', 'fy'));
     }
 
     public function taxReport(Request $request)
     {
-        $from = $request->query('from');
-        $to = $request->query('to');
+        $range = \App\Support\CountryConfig::reportRange(
+            auth()->user()->preferences['country_code'] ?? 'OTHER',
+            $request->query('from'),
+            $request->query('to')
+        );
+        $from = $range['from'];
+        $to = $range['to'];
+        $fy = $range['fy'];
 
         $rows = DB::table('invoice_line')
             ->join('invoice_master', 'invoice_master.invoice_id', '=', 'invoice_line.invoice_id')
@@ -647,6 +684,6 @@ class AccountingController extends Controller
             'gross' => round((float) $rows->sum('gross_amount'), 2),
         ];
 
-        return view('accounting.tax-report', compact('rows', 'totals', 'from', 'to'));
+        return view('accounting.tax-report', compact('rows', 'totals', 'from', 'to', 'fy'));
     }
 }

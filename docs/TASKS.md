@@ -3,7 +3,7 @@
 ## Completed
 - [x] Rebrand to KhanLedger (config, UI, README, repo push)
 - [x] Sales order/invoice/inventory/returns core flows
-- [x] Inline sales-order status + auto invoice on completion
+- [x] Sales-order Pending → Confirmed + QR invoice + dynamic payment collection/settlement
 - [x] Inventory summary/value/low-stock/defective handling
 - [x] Accounting foundation: COA, vouchers, double-entry validation, ledger, day book, trial balance
 - [x] Auto voucher posting for sales invoices

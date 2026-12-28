@@ -16,6 +16,11 @@
                 <a href="{{ route('sales-order.index') }}" class="btn btn-sm btn-outline-secondary">
                     <i class="fa fa-angle-double-left"></i>
                 </a>
+                @if (!$isCancelled && strcasecmp((string) $order->status, 'Pending') === 0)
+                    <button type="button" class="btn btn-sm btn-success" id="confirm-order-button">
+                        <i class="fas fa-check"></i> Confirm &amp; Generate Invoice
+                    </button>
+                @endif
                 @if ($order->invoice)
                     <a href="{{ route('invoice.show', $order->invoice->invoice_id) }}" class="btn btn-sm btn-outline-success">
                         <i class="fas fa-filKhanLedger"></i> {{ $order->invoice->invoice_number }}
@@ -177,6 +182,26 @@
 @push('scripts')
     <script>
         $(function() {
+            @if (!$isCancelled && strcasecmp((string) $order->status, 'Pending') === 0)
+                $('#confirm-order-button').on('click', function() {
+                    const $button = $(this);
+                    $button.prop('disabled', true);
+
+                    window.axios.post('{{ route('api.sales-orders.status', $order->soc_header_id) }}', { status: 'Confirmed' })
+                        .then(function(response) {
+                            window.notify('success', response.data.message);
+                            if (response.data.invoice_url) {
+                                window.location.href = response.data.invoice_url;
+                            } else {
+                                window.location.reload();
+                            }
+                        })
+                        .catch(function(error) {
+                            window.notify('error', window.formErrorMessage(error));
+                            $button.prop('disabled', false);
+                        });
+                });
+            @endif
             @if (!$isCancelled)
                 const cancelModal = new bootstrap.Modal(document.getElementById('cancel-order-modal'));
 

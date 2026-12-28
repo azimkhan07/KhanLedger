@@ -14,6 +14,7 @@ return new class extends Migration
             $table->string('code', 10)->unique();
             $table->string('name');
             $table->string('currency', 10)->nullable();
+            $table->string('financial_year_start', 5)->default('01-01')->after('currency');
             $table->string('tax_mode', 20)->default('vat');
             $table->string('tax_rate_label')->nullable();
             $table->string('tax_id_label')->nullable();
@@ -68,6 +69,7 @@ return new class extends Migration
                 [
                     'name' => $cfg['name'] ?? $code,
                     'currency' => $cfg['currency'] ?? 'USD',
+                    'financial_year_start' => $cfg['financial_year_start'] ?? '01-01',
                     'tax_mode' => $cfg['tax_mode'] ?? 'vat',
                     'tax_rate_label' => $cfg['tax_rate_label'] ?? 'Tax Rate %',
                     'tax_id_label' => $cfg['tax_id_label'] ?? 'Tax ID',

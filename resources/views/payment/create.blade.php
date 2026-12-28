@@ -59,10 +59,52 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Method</label>
-                                    <select class="form-control form-control-sm" name="payment_method">
-                                        @foreach(['Cash','Bank Transfer','Cheque','Card','UPI','Other'] as $m)
+                                    <label>Payment Method</label>
+                                    <select class="form-control form-control-sm" name="payment_method" id="payment_method">
+                                        @foreach(($methods ?? []) as $m)
                                             <option value="{{ $m }}" {{ old('payment_method')===$m?'selected':'' }}>{{ $m }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Payment Status</label>
+                                    <select class="form-control form-control-sm" name="payment_status" id="payment_status">
+                                        @foreach(['Completed','Pending','Failed'] as $ps)
+                                            <option value="{{ $ps }}" {{ old('payment_status')===$ps?'selected':'' }}>{{ $ps }}</option>
+                                        @endforeach
+                                    </select>
+                                    <small class="text-muted" id="payment-status-hint">Only Completed payments settle the invoice &amp; post a voucher.</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 method-upi d-none">
+                                <div class="form-group">
+                                    <label>UPI UTR / Reference No.</label>
+                                    <input type="text" class="form-control form-control-sm" name="utr_number"
+                                        id="utr_number" value="{{ old('utr_number') }}" placeholder="Enter UTR" />
+                                </div>
+                            </div>
+                            <div class="col-md-3 method-card d-none">
+                                <div class="form-group">
+                                    <label>Card Transaction ID</label>
+                                    <input type="text" class="form-control form-control-sm" name="transaction_id"
+                                        id="transaction_id" value="{{ old('transaction_id') }}" placeholder="Enter Transaction ID" />
+                                </div>
+                            </div>
+                            <div class="col-md-3 method-ref d-none">
+                                <div class="form-group">
+                                    <label>Reference / Cheque No.</label>
+                                    <input type="text" class="form-control form-control-sm" name="reference_no"
+                                        id="reference_no" value="{{ old('reference_no') }}" />
+                                </div>
+                            </div>
+                            <div class="col-md-3 method-gateway d-none">
+                                <div class="form-group">
+                                    <label>Gateway Status</label>
+                                    <select class="form-control form-control-sm" name="gateway_status" id="gateway_status">
+                                        @foreach(['Success','Pending','Failed'] as $gs)
+                                            <option value="{{ $gs }}" {{ old('gateway_status', 'Success')===$gs?'selected':'' }}>{{ $gs }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -121,8 +163,9 @@
                                                 data-vat="{{ $invoice->vat_number }}"
                                                 data-ext="{{ $invoice->extended_total }}"
                                                 data-vat-amount="{{ $invoice->vat_total }}"
-                                                data-total="{{ $invoice->grand_total }}">
-                                                {{ $invoice->invoice_number }} - {{ $invoice->customer_name }}
+                                                data-total="{{ $invoice->grand_total }}"
+                                                data-paid="{{ number_format((float)($paidByInvoice[$invoice->invoice_number] ?? 0), 2, '.', '') }}">
+                                                {{ $invoice->invoice_number }} - {{ $invoice->customer_name }} (Due: {{ number_format(max(0, (float)$invoice->grand_total - (float)($paidByInvoice[$invoice->invoice_number] ?? 0)), 2) }})
                                             </option>
                                         @endforeach
                                     </select>
@@ -211,9 +254,10 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Total</label>
-                                    <input type="text" class="form-control form-control-sm" name="total"
-                                        id="total" value="{{ old('total') }}" />
+                                    <label>Amount / Total <span class="text-danger">*</span></label>
+                                    <input type="number" step="0.01" min="0.01" class="form-control form-control-sm" name="total"
+                                        id="total" value="{{ old('total') }}" required />
+                                    <small class="text-muted" id="invoice-balance-hint"></small>
                                 </div>
                             </div>
                             <div class="col-md-9">
@@ -233,6 +277,9 @@
 @push('scripts')
     <script>
         $(function() {
+            const gatewayMethods = @json($gatewayMethods ?? []);
+            const creditMethods = @json($creditMethods ?? []);
+
             function applyCountryLabels() {
                 const opt = $('#country_code').find('option:selected');
                 $('#lbl_tax_id').text(opt.data('tax-id') || 'VAT / Tax ID');
@@ -240,15 +287,50 @@
                 $('#lbl_tax_rate').text((opt.data('tax-rate') || 'Tax Rate %'));
                 $('#lbl_tax_amount').text((opt.data('tax-mode') === 'gst') ? 'GST Amount' : 'Tax Amount');
             }
+
             function syncType() {
                 const isReceipt = $('#payment_type').val() !== 'payment';
                 $('.receipt-only').toggle(isReceipt);
                 $('.receipt-only-hide').toggle(!isReceipt);
                 $('#lbl_party_name').text(isReceipt ? 'Customer Name' : 'Supplier Name');
                 $('#lbl_party_no').text(isReceipt ? 'Customer No.' : 'Supplier No.');
+                syncMethod();
             }
+
+            function syncMethod() {
+                const method = $('#payment_method').val();
+                const isUpi = method === 'UPI';
+                const isCard = method === 'Card';
+                const isGateway = gatewayMethods.includes(method);
+                const isCredit = creditMethods.includes(method);
+                const needsRef = ['Bank Transfer', 'Cheque'].includes(method);
+                const isReceipt = $('#payment_type').val() !== 'payment';
+
+                $('.method-upi').toggleClass('d-none', !(isReceipt && isUpi));
+                $('.method-card').toggleClass('d-none', !(isReceipt && isCard));
+                $('.method-ref').toggleClass('d-none', !(isReceipt && needsRef));
+                $('.method-gateway').toggleClass('d-none', !(isReceipt && isGateway));
+
+                $('#utr_number').prop('required', isReceipt && isUpi);
+                $('#transaction_id').prop('required', isReceipt && isCard);
+
+                if (isCredit && isReceipt) {
+                    $('#payment_status').val('Pending');
+                } else if (isGateway && isReceipt) {
+                    $('#payment_status').val($('#gateway_status').val() === 'Success' ? 'Completed' : 'Pending');
+                } else if (isReceipt) {
+                    $('#payment_status').val('Completed');
+                }
+
+                $('#payment-status-hint').text(isCredit
+                    ? 'Book / Khata entry stays pending until the customer pays; no cash voucher is posted yet.'
+                    : 'Only Completed payments settle the invoice & post the contra account voucher.');
+            }
+
             $('#country_code').on('change', applyCountryLabels);
             $('#payment_type').on('change', syncType);
+            $('#payment_method').on('change', syncMethod);
+            $('#gateway_status').on('change', syncMethod);
             $('#supplier-select').on('change', function(){
                 const o=$(this).find('option:selected');
                 if(!o.val()) return;
@@ -269,6 +351,7 @@
             });
             applyCountryLabels();
             syncType();
+
             const presetBill = @json(request('bill'));
             if (presetBill) {
                 $('#payment_type').val('payment').trigger('change');
@@ -280,6 +363,8 @@
                 const ext = parseFloat(opt.data('ext')) || 0;
                 const vat = parseFloat(opt.data('vat-amount')) || 0;
                 const total = parseFloat(opt.data('total')) || 0;
+                const paid = parseFloat(opt.data('paid')) || 0;
+                const balance = Math.max(0, total - paid);
                 const rate = ext > 0 ? (vat / ext) * 100 : 0;
 
                 $('#invoice_number').val(opt.val() || '');
@@ -290,8 +375,14 @@
                 $('#extended_price').val(ext.toFixed(2));
                 $('#vat_rate').val(rate.toFixed(2));
                 $('#vat_amount').val(vat.toFixed(2));
-                $('#total').val(total.toFixed(2));
+                $('#total').val(balance.toFixed(2));
+                $('#invoice-balance-hint').text(opt.val() ? ('Invoice due: ' + balance.toFixed(2)) : '');
             });
+
+            const preselectedInvoice = @json($preselectedInvoice ?? '');
+            if (preselectedInvoice) {
+                $('#invoice-select').val(preselectedInvoice).trigger('change');
+            }
         });
     </script>
 @endpush

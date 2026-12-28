@@ -50,6 +50,7 @@ class SmokeTest extends TestCase
             'accounting.party-ledger',
             'accounting.cash-book',
             'accounting.tax-report',
+            'accounting.customer-balances',
         ];
 
         foreach ($routes as $name) {

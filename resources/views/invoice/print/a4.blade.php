@@ -172,6 +172,26 @@
             text-transform: uppercase;
         }
 
+        .qr-block {
+            border: 1px solid #d9dee3;
+            border-radius: 4px;
+            padding: 8px;
+            text-align: center;
+            width: 140px;
+        }
+
+        .qr-block svg {
+            height: 110px;
+            width: 110px;
+        }
+
+        .bank-wrap {
+            align-items: flex-start;
+            display: flex;
+            gap: 18px;
+            justify-content: space-between;
+        }
+
         .footer {
             color: #7b8794;
             font-size: 10px;
@@ -290,10 +310,17 @@
             </tr>
         </table>
 
-        <div class="bank">
-            <h3>Bank Details</h3>
-            <p>{{ $invoice->bank_name ?: 'Not provided' }} | Account: {{ $invoice->account_number ?: '-' }} | IBAN:
-                {{ $invoice->iban ?: '-' }} | {{ \App\Support\CountryConfig::get($invoice->country_code ?? '')['bank_code_label'] ?? 'SWIFT / Bank Code' }}: {{ $invoice->swift_code ?: '-' }}</p>
+        <div class="bank bank-wrap">
+            <div>
+                <h3>Bank Details</h3>
+                <p>{{ $invoice->bank_name ?: 'Not provided' }} | Account: {{ $invoice->account_number ?: '-' }} | IBAN:
+                    {{ $invoice->iban ?: '-' }} | {{ \App\Support\CountryConfig::get($invoice->country_code ?? '')['bank_code_label'] ?? 'SWIFT / Bank Code' }}: {{ $invoice->swift_code ?: '-' }}</p>
+                <p><strong>Payment status:</strong> {{ $invoice->paymentStatus() }} | <strong>Paid:</strong> {{ $money($invoice->paidAmount()) }} | <strong>Balance due:</strong> {{ $money($invoice->balanceDue()) }}</p>
+            </div>
+            <div class="qr-block">
+                {!! $invoice->qrSvg(110) !!}
+                <div style="font-size:9px;margin-top:4px;">Scan to pay</div>
+            </div>
         </div>
 
         <div class="footer">

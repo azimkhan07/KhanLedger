@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ProductApiController;
 use App\Http\Controllers\Api\ReturnApiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandSplashController;
+use App\Http\Controllers\CustomerBalanceController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
@@ -113,6 +114,7 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::get('approvals', [InvoiceController::class, 'approvals'])->name('invoice.approvals');
         Route::post('approvals/{id}', [InvoiceController::class, 'updateApproval'])->name('invoice.approval');
         Route::get('invoice_list/{id}', [InvoiceController::class, 'show'])->name('invoice.show');
+        Route::get('invoice_list/{id}/qr', [InvoiceController::class, 'qr'])->name('invoice.qr');
         Route::get('add_invoice', [InvoiceController::class, 'create'])->name('invoice.create');
         Route::post('add_invoice', [InvoiceController::class, 'store'])->name('invoice.store');
         Route::get('invoice_list/{id}/print/a4', [InvoiceController::class, 'printA4'])->name('invoice.print.a4');
@@ -124,6 +126,7 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::get('payment_list', [PaymentController::class, 'index'])->name('payment.index');
         Route::get('add_payment', [PaymentController::class, 'create'])->name('payment.create');
         Route::post('add_payment', [PaymentController::class, 'store'])->name('payment.store');
+        Route::post('payment_list/{id}/complete', [PaymentController::class, 'complete'])->name('payment.complete');
     });
 
     Route::middleware('module:sales_orders')->prefix('salesorder')->group(function () {
@@ -161,6 +164,8 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::get('profit-loss', [AccountingController::class, 'profitAndLoss'])->name('profit-loss');
         Route::get('balance-sheet', [AccountingController::class, 'balanceSheet'])->name('balance-sheet');
         Route::get('party-ledger', [AccountingController::class, 'partyLedger'])->name('party-ledger');
+        Route::get('customer-balances', [CustomerBalanceController::class, 'index'])->name('customer-balances');
+        Route::get('customer-balances/{customer}', [CustomerBalanceController::class, 'show'])->name('customer-balances.show');
         Route::get('cash-book', [AccountingController::class, 'cashBook'])->name('cash-book');
         Route::get('tax-report', [AccountingController::class, 'taxReport'])->name('tax-report');
     });
@@ -189,6 +194,7 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::middleware('module:payments')->group(function () {
             Route::get('payments', [PaymentController::class, 'index'])->name('api.payments.index');
             Route::post('payments', [PaymentController::class, 'store'])->name('api.payments.store');
+            Route::post('payments/{id}/complete', [PaymentController::class, 'complete'])->name('api.payments.complete');
         });
         Route::middleware('module:sales_orders')->group(function () {
             Route::get('sales-orders', [SalesOrderController::class, 'index'])->name('api.sales-orders.index');

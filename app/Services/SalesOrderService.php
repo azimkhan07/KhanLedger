@@ -28,7 +28,7 @@ class SalesOrderService
                 'customer_site_name' => $data['customer_site_name'] ?? '',
                 'customer_site_id' => $data['customer_site_id'] ?? 0,
                 'sale_person' => $data['sale_person'] ?? '',
-                'status' => filled($data['status'] ?? null) ? $data['status'] : 'Pending',
+                'status' => 'Pending',
                 'currency' => $data['currency'] ?? '',
                 'total_amount' => $data['total_amount'] ?? '',
                 'tax_rate' => $data['tax_rate'] ?? '',
@@ -75,7 +75,7 @@ class SalesOrderService
             $order = SalesOrderHeader::with('lines')->findOrFail($headerId);
             $this->inventory->deductForSalesOrder($order, $userId);
 
-            if (strcasecmp((string) $order->status, 'Completed') === 0) {
+            if (strcasecmp((string) $order->status, 'Confirmed') === 0 || strcasecmp((string) $order->status, 'Completed') === 0) {
                 $this->invoices->createFromSalesOrder($order);
             }
 
@@ -120,7 +120,7 @@ class SalesOrderService
 
             $order->update(['status' => $status]);
 
-            if ($status === 'Completed') {
+            if (in_array($status, ['Confirmed', 'Completed'], true)) {
                 $this->invoices->createFromSalesOrder($order);
             }
 

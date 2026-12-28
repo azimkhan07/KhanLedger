@@ -22,7 +22,7 @@ class SalesOrderController extends Controller
             ->withSum('lines as line_total_sum', 'line_total')
             ->orderByDesc('soc_header_id')
             ->get();
-        $statuses = ['Pending', 'Confirmed', 'Processing', 'Completed'];
+        $statuses = ['Pending', 'Confirmed'];
 
         if ($request->expectsJson()) {
             return response()->json(['data' => $orders]);
@@ -45,7 +45,7 @@ class SalesOrderController extends Controller
         ])->values();
         $preferences = auth()->user()->preferences ?? [];
         $nextSocNumber = SalesOrderHeader::nextSocNumber();
-        $statuses = ['Pending', 'Confirmed', 'Processing', 'Completed'];
+        $statuses = ['Pending', 'Confirmed'];
         $countries = CountryConfig::optionsFor(auth()->user());
         $selectedCountry = $preferences['country_code'] ?? ($preferences['default_country'] ?? 'OTHER');
 
@@ -101,7 +101,7 @@ class SalesOrderController extends Controller
     public function updateStatus(Request $request, string $id)
     {
         $data = $request->validate([
-            'status' => ['required', 'in:Pending,Confirmed,Processing,Completed'],
+            'status' => ['required', 'in:Pending,Confirmed'],
         ]);
 
         $order = $this->salesOrders->updateStatus((int) $id, $data['status']);
@@ -113,7 +113,7 @@ class SalesOrderController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => $invoice
-                    ? 'Sales order marked Completed. Invoice '.$invoice->invoice_number.' is ready.'
+                    ? 'Sales order confirmed. Invoice '.$invoice->invoice_number.' with QR code is ready.'
                     : 'Sales order status updated to '.$order->status.'.',
                 'order' => $order,
                 'invoice' => $invoice,

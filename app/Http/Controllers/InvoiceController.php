@@ -21,15 +21,24 @@ class InvoiceController extends Controller
     {
         $invoices = InvoiceMaster::withSum('lines as tax_total', 'vat_amount')
             ->withSum('lines as grand_total', 'total')
-            ->orderBy('invoice_number')
-            ->orderBy('invoice_date')
+            ->orderByDesc('invoice_id')
             ->get();
 
+        $paidByInvoice = DB::table('payment_master')
+            ->select('invoice_number', DB::raw('SUM(CAST(total AS DECIMAL(15,2))) as paid'))
+            ->where('payment_type', 'receipt')
+            ->where(function ($query) {
+                $query->whereNull('payment_status')
+                    ->orWhereIn('payment_status', ['Completed', 'collected', 'Success', 'Paid']);
+            })
+            ->groupBy('invoice_number')
+            ->pluck('paid', 'invoice_number');
+
         if ($request->expectsJson()) {
-            return response()->json(['data' => $invoices]);
+            return response()->json(['data' => $invoices, 'paid_by_invoice' => $paidByInvoice]);
         }
 
-        return view('invoice.index', compact('invoices'));
+        return view('invoice.index', compact('invoices', 'paidByInvoice'));
     }
 
     public function approvals()
@@ -143,7 +152,7 @@ class InvoiceController extends Controller
 
     public function show(Request $request, string $id)
     {
-        $invoice = InvoiceMaster::with('lines')->findOrFail($id);
+        $invoice = InvoiceMaster::with('lines', 'payments')->findOrFail($id);
         $voucher = Voucher::where('reference_type', InvoiceMaster::class)
             ->where('reference_id', $invoice->invoice_id)
             ->first();
@@ -153,6 +162,16 @@ class InvoiceController extends Controller
         }
 
         return view('invoice.show', compact('invoice', 'voucher'));
+    }
+
+    public function qr(string $id)
+    {
+        $invoice = InvoiceMaster::findOrFail($id);
+
+        return response($invoice->qrSvg(180), 200, [
+            'Content-Type' => 'image/svg+xml',
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
     }
 
     public function printA4(string $id)

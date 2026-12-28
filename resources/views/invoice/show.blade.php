@@ -34,6 +34,9 @@
                         <i class="fas fa-filKhanLedger-dollar"></i> Voucher
                     </a>
                 @endif
+                <a href="{{ route('payment.create', ['invoice' => $invoice->invoice_number]) }}" class="btn btn-sm btn-success me-1">
+                    <i class="fas fa-credit-card"></i> Collect Payment
+                </a>
                 <a href="{{ route('invoice.print.a4', $invoice->invoice_id) }}" target="_blank"
                     class="btn btn-sm btn-outline-primary me-1" title="Print A4">
                     <i class="fas fa-print"></i> A4
@@ -156,6 +159,70 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="row mt-2">
+                        <div class="col-md-8">
+                            <div class="card border-0 bg-light h-100">
+                                <div class="card-body py-3">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <h6 class="text-primary mb-0">Payment Status (Auto from Collections)</h6>
+                                        @php($pStatus = $invoice->paymentStatus())
+                                        <span class="badge {{ $pStatus === 'Paid' ? 'bg-success' : ($pStatus === 'Partial' ? 'bg-warning text-dark' : 'bg-danger') }}">{{ $pStatus }}</span>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-4"><small class="text-muted">Invoice Total</small><div class="fw-semibold">{{ number_format($invoice->computedTotal(), 2) }}</div></div>
+                                        <div class="col-4"><small class="text-muted">Collected</small><div class="fw-semibold text-success">{{ number_format($invoice->paidAmount(), 2) }}</div></div>
+                                        <div class="col-4"><small class="text-muted">Balance Due</small><div class="fw-semibold text-danger">{{ number_format($invoice->balanceDue(), 2) }}</div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="card border-0 bg-light h-100">
+                                <div class="card-body py-2">
+                                    <img src="{{ route('invoice.qr', $invoice->invoice_id) }}" alt="Invoice QR"
+                                        style="width:130px;height:130px;" />
+                                    <div class="small text-muted">Scan to view / pay this invoice</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if ($invoice->payments->isNotEmpty())
+                        <div class="row mt-3">
+                            <div class="col-md-12">
+                                <h6 class="text-primary">Payment Collections</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered">
+                                        <thead>
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Payment No.</th>
+                                                <th>Method</th>
+                                                <th>Reference (UTR / Txn ID)</th>
+                                                <th>Gateway</th>
+                                                <th>Status</th>
+                                                <th class="text-end">Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($invoice->payments->sortByDesc('payment_id') as $payment)
+                                                <tr>
+                                                    <td>{{ $payment->payment_date }}</td>
+                                                    <td>{{ $payment->payment_number }}</td>
+                                                    <td>{{ $payment->payment_method ?: '-' }}</td>
+                                                    <td>{{ $payment->referenceDetail() ?: '-' }}</td>
+                                                    <td>{{ $payment->gateway_status ?: '-' }}</td>
+                                                    <td><span class="badge {{ $payment->isCompleted() ? 'bg-success-light' : 'bg-warning-light' }}">{{ $payment->payment_status ?: 'Completed' }}</span></td>
+                                                    <td class="text-end">{{ number_format((float) $payment->total, 2) }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
 
                     <div class="row">
                         <div class="col-md-12">

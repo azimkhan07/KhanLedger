@@ -217,8 +217,14 @@
 
         <div class="divider"></div>
 
+        <div class="center" style="margin:8px 0;">
+            {!! $invoice->qrSvg(100) !!}
+            <div class="muted">Scan to pay</div>
+        </div>
+
         <div class="center muted">
-            Payment: {{ $invoice->payment_term ?: 'As agreed' }}<br>
+            Payment: {{ $invoice->payment_term ?: 'As agreed' }} | Status: {{ $invoice->paymentStatus() }}<br>
+            Balance due: {{ $money($invoice->balanceDue()) }}<br>
             Thank you for your business.
         </div>
 

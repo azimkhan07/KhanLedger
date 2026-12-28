@@ -10,7 +10,7 @@ A complete business management web app for billing, stock, accounting, and audit
 
 - **Dashboard**: business stats and year-wise revenue graph.
 - **Customers**: customer master and quick search/add flow.
-- **Sales Orders**: create/manage orders, inline status updates, auto-invoice on completion.
+- **Sales Orders**: create/manage orders as `Pending`, confirm to generate QR invoice; payment collection settles invoice automatically.
 - **Invoices**: invoice creation, detail view, A4/thermal print.
 - **Payments**: payment records linked to invoices.
 - **Inventory**: stock tracking, low-stock/defective visibility, movement history.

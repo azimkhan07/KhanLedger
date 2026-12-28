@@ -39,7 +39,8 @@
                 @endif
 
                 @if($u && (\App\Support\Access::can($u,'accounting') || \App\Support\Access::can($u,'invoices') || \App\Support\Access::can($u,'payments')))
-                <li class="menu-title"><span>{{ __('ui.accounting') }}</span></li>
+                @php($fyBadge = \App\Support\CountryConfig::financialYearBounds($u?->preferences['country_code'] ?? 'OTHER'))
+                <li class="menu-title"><span>{{ __('ui.accounting') }} · {{ $fyBadge['short_label'] }}</span></li>
                 @endif
                 @if($u && \App\Support\Access::can($u,'accounting'))
                 <li class="{{ request()->routeIs('accounting.accounts', 'accounting.ledger') ? 'active' : '' }}">
@@ -77,6 +78,10 @@
                 <li class="{{ request()->routeIs('accounting.party-ledger') ? 'active' : '' }}">
                     <a href="{{ route('accounting.party-ledger') }}"><i data-feather="user-check"></i>
                         <span>Party Ledger</span></a>
+                </li>
+                <li class="{{ request()->routeIs('accounting.customer-balances*') ? 'active' : '' }}">
+                    <a href="{{ route('accounting.customer-balances') }}"><i data-feather="users"></i>
+                        <span>Customer Balances</span></a>
                 </li>
                 <li class="{{ request()->routeIs('accounting.cash-book') ? 'active' : '' }}">
                     <a href="{{ route('accounting.cash-book') }}"><i data-feather="book"></i>

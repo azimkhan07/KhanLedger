@@ -104,45 +104,27 @@ class AccountingService
                 return null;
             }
 
+            if ($payment instanceof \App\Models\PaymentMaster && ! $payment->isCompleted()) {
+                return null;
+            }
+
             $type = strtolower((string) ($payment->payment_type ?? 'receipt')); // receipt|payment
-            $cash = $this->account('1000', 'Cash', 'asset');
+            $method = (string) ($payment->payment_method ?? 'Cash');
+            $contra = $this->contraAccountFor($method);
+            $detail = $payment instanceof \App\Models\PaymentMaster ? $payment->referenceDetail() : null;
             $receivable = $this->account('1100', 'Accounts Receivable', 'asset');
             $payable = $this->account('2000', 'Accounts Payable', 'liability');
             $name = $payment->supplier_name ?? $payment->customer_name ?? ($type === 'payment' ? 'Supplier' : 'Customer');
             $ref = $payment->payment_number ?? ('PMT-'.$id);
+            $voucherNarration = 'Receipt '.$ref.' - '.$name.($detail ? ' ['.$detail.']' : '');
+            $contraNarration = 'Contra: '.$contra->name.($detail ? ' ('.$detail.')' : '');
 
             if ($type === 'payment') {
                 // Payment out to supplier: Dr Payable, Cr Cash
                 return $this->createVoucher([
                     'voucher_type' => 'Payment',
                     'voucher_date' => $payment->payment_date ?: now()->toDateString(),
-                    'narration' => 'Payment '.$ref.' - '.$name,
-                    'reference_type' => PaymentMaster::class,
-                    'reference_id' => $id,
-                    'reference_no' => (string) $ref,
-                    'org_id' => $payment->org_id ?? '',
-                    'created_by' => auth()->id(),
-                ], [
-                    [
-                        'account_id' => $payable->id,
-                        'debit' => $amount,
-                        'credit' => 0,
-                        'narration' => 'Payable settled',
-                    ],
-                    [
-                        'account_id' => $cash->id,
-                        'debit' => 0,
-                        'credit' => $amount,
-                        'narration' => 'Cash/bank paid',
-                    ],
-                ], false);
-            }
-
-            // Receipt in from customer: Dr Cash, Cr Receivable
-            return $this->createVoucher([
-                'voucher_type' => 'Receipt',
-                'voucher_date' => $payment->payment_date ?: now()->toDateString(),
-                'narration' => 'Receipt '.$ref.' - '.$name,
+                'narration' => $voucherNarration,
                 'reference_type' => PaymentMaster::class,
                 'reference_id' => $id,
                 'reference_no' => (string) $ref,
@@ -150,10 +132,36 @@ class AccountingService
                 'created_by' => auth()->id(),
             ], [
                 [
-                    'account_id' => $cash->id,
+                    'account_id' => $payable->id,
                     'debit' => $amount,
                     'credit' => 0,
-                    'narration' => 'Cash/bank received',
+                    'narration' => 'Payable settled',
+                ],
+                [
+                    'account_id' => $contra->id,
+                    'debit' => 0,
+                    'credit' => $amount,
+                    'narration' => $contraNarration,
+                ],
+            ], false);
+            }
+
+            // Receipt in from customer: Dr Cash, Cr Receivable
+            return $this->createVoucher([
+                'voucher_type' => 'Receipt',
+                'voucher_date' => $payment->payment_date ?: now()->toDateString(),
+                'narration' => $voucherNarration,
+                'reference_type' => PaymentMaster::class,
+                'reference_id' => $id,
+                'reference_no' => (string) $ref,
+                'org_id' => $payment->org_id ?? '',
+                'created_by' => auth()->id(),
+            ], [
+                [
+                    'account_id' => $contra->id,
+                    'debit' => $amount,
+                    'credit' => 0,
+                    'narration' => $contraNarration,
                 ],
                 [
                     'account_id' => $receivable->id,
@@ -362,6 +370,17 @@ class AccountingService
         $next = ((int) Voucher::max('id')) + 1;
 
         return $prefix.'-'.str_pad((string) $next, 5, '0', STR_PAD_LEFT);
+    }
+
+    private function contraAccountFor(string $method): Account
+    {
+        return match ($method) {
+            'UPI' => $this->account('1020', 'UPI / Digital Settlement', 'asset'),
+            'Card' => $this->account('1030', 'Card Settlement', 'asset'),
+            'Online Gateway' => $this->account('1040', 'Online Gateway Clearing', 'asset'),
+            'Bank Transfer', 'Cheque' => $this->account('1010', 'Bank', 'asset'),
+            default => $this->account('1000', 'Cash', 'asset'),
+        };
     }
 
     private function account(string $code, string $name, string $type): Account

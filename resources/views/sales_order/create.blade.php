@@ -59,6 +59,7 @@
                                         </option>
                                     @endforeach
                                 </select>
+                                <small class="text-muted">New orders stay Pending until confirmed.</small>
                             </div>
 
                             <div class="col-12 col-md-6">
