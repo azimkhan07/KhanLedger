@@ -15,7 +15,7 @@
 - [x] Payment receipt auto-posting to accounting
 - [x] Profit & Loss report
 - [x] Balance Sheet report
-- [x] Fresh admin seeder (`admin@khanledger.com` / `admin123`)
+- [x] Fresh DB with no seeded data; first super admin via `/super-admin/register?token=...` recovery link
 - [x] Globalize forms (country-based tax/registration labels & fields, default country/currency in settings)
 - [x] Country-wise tax/bank labels (SA VAT+SWIFT, IN GST CGST+SGST+IFSC etc.) on forms/prints
 - [x] Party/customer-supplier ledgers (basic statement with opening/closing)

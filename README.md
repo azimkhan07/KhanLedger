@@ -56,10 +56,13 @@ npm run build
 php artisan serve
 ```
 
-## Default Admin (local seed)
+## Fresh Install & Super Admin Registration
 
-- Email: `admin@khanledger.com`
-- Password: `admin123`
+Fresh database me koi seeded admin/user/demo data nahi hota. `.env` me `SUPER_ADMIN_RECOVERY_TOKEN` set karein, phir browser me open karein:
+
+`/super-admin/register?token=<SUPER_ADMIN_RECOVERY_TOKEN>`
+
+Yeh link sirf tab kaam karta hai jab abhi tak koi super admin create na hua ho.
 
 ## Useful Commands
 
