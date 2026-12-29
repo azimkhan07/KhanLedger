@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Support\DatabaseTranslationLoader;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\TranslationServiceProvider;
 
@@ -29,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        if (str_contains((string) request()->server('SCRIPT_NAME'), '/public/')) {
+            URL::forceRootUrl(config('app.url'));
+        }
     }
 }
